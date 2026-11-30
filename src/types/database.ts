@@ -265,6 +265,160 @@ export type Database = {
           },
         ]
       }
+      open_play_registrations: {
+        Row: {
+          cancelled_at: string | null
+          cancelled_by: Database["public"]["Enums"]["booking_actor"] | null
+          contact_email: string | null
+          contact_phone: string
+          created_at: string
+          fee: number
+          hold_expires_at: string | null
+          id: string
+          open_play_id: string
+          payment_proof_path: string | null
+          payment_submitted_at: string | null
+          player_name: string
+          ref_code: string
+          reject_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: Database["public"]["Enums"]["registration_status"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          cancelled_at?: string | null
+          cancelled_by?: Database["public"]["Enums"]["booking_actor"] | null
+          contact_email?: string | null
+          contact_phone: string
+          created_at?: string
+          fee: number
+          hold_expires_at?: string | null
+          id?: string
+          open_play_id: string
+          payment_proof_path?: string | null
+          payment_submitted_at?: string | null
+          player_name: string
+          ref_code: string
+          reject_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: Database["public"]["Enums"]["registration_status"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          cancelled_at?: string | null
+          cancelled_by?: Database["public"]["Enums"]["booking_actor"] | null
+          contact_email?: string | null
+          contact_phone?: string
+          created_at?: string
+          fee?: number
+          hold_expires_at?: string | null
+          id?: string
+          open_play_id?: string
+          payment_proof_path?: string | null
+          payment_submitted_at?: string | null
+          player_name?: string
+          ref_code?: string
+          reject_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: Database["public"]["Enums"]["registration_status"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "open_play_registrations_open_play_id_fkey"
+            columns: ["open_play_id"]
+            isOneToOne: false
+            referencedRelation: "open_plays"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "open_play_registrations_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "open_play_registrations_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      open_plays: {
+        Row: {
+          block_id: string | null
+          cancelled_at: string | null
+          created_at: string
+          created_by: string | null
+          end_at: string
+          fee: number
+          hours: number
+          id: string
+          level: Database["public"]["Enums"]["open_play_level"]
+          max_players: number | null
+          note: string | null
+          start_at: string
+          status: Database["public"]["Enums"]["open_play_status"]
+          updated_at: string
+        }
+        Insert: {
+          block_id?: string | null
+          cancelled_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          end_at: string
+          fee: number
+          hours: number
+          id?: string
+          level?: Database["public"]["Enums"]["open_play_level"]
+          max_players?: number | null
+          note?: string | null
+          start_at: string
+          status?: Database["public"]["Enums"]["open_play_status"]
+          updated_at?: string
+        }
+        Update: {
+          block_id?: string | null
+          cancelled_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          end_at?: string
+          fee?: number
+          hours?: number
+          id?: string
+          level?: Database["public"]["Enums"]["open_play_level"]
+          max_players?: number | null
+          note?: string | null
+          start_at?: string
+          status?: Database["public"]["Enums"]["open_play_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "open_plays_block_id_fkey"
+            columns: ["block_id"]
+            isOneToOne: true
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "open_plays_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       post_photos: {
         Row: {
           created_at: string
@@ -413,7 +567,7 @@ export type Database = {
       }
       refunds: {
         Row: {
-          booking_id: string
+          booking_id: string | null
           cancel_fee: number
           completed_at: string | null
           completed_by: string | null
@@ -426,12 +580,13 @@ export type Database = {
           id: string
           refund_amount: number
           refund_proof_path: string | null
+          registration_id: string | null
           requested_at: string
           status: Database["public"]["Enums"]["refund_status"]
           updated_at: string
         }
         Insert: {
-          booking_id: string
+          booking_id?: string | null
           cancel_fee: number
           completed_at?: string | null
           completed_by?: string | null
@@ -444,12 +599,13 @@ export type Database = {
           id?: string
           refund_amount: number
           refund_proof_path?: string | null
+          registration_id?: string | null
           requested_at?: string
           status?: Database["public"]["Enums"]["refund_status"]
           updated_at?: string
         }
         Update: {
-          booking_id?: string
+          booking_id?: string | null
           cancel_fee?: number
           completed_at?: string | null
           completed_by?: string | null
@@ -462,6 +618,7 @@ export type Database = {
           id?: string
           refund_amount?: number
           refund_proof_path?: string | null
+          registration_id?: string | null
           requested_at?: string
           status?: Database["public"]["Enums"]["refund_status"]
           updated_at?: string
@@ -488,6 +645,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "refunds_registration_id_fkey"
+            columns: ["registration_id"]
+            isOneToOne: false
+            referencedRelation: "open_play_registrations"
+            referencedColumns: ["id"]
+          },
         ]
       }
       settings: {
@@ -503,6 +667,7 @@ export type Database = {
           max_advance_days: number
           max_unpaid_bookings: number
           open_hour: number
+          open_play_fee: number
           paddle_count: number
           paddle_fee: number
           updated_at: string
@@ -520,6 +685,7 @@ export type Database = {
           max_advance_days?: number
           max_unpaid_bookings?: number
           open_hour?: number
+          open_play_fee?: number
           paddle_count?: number
           paddle_fee?: number
           updated_at?: string
@@ -537,6 +703,7 @@ export type Database = {
           max_advance_days?: number
           max_unpaid_bookings?: number
           open_hour?: number
+          open_play_fee?: number
           paddle_count?: number
           paddle_fee?: number
           updated_at?: string
@@ -565,6 +732,10 @@ export type Database = {
         Args: { p_booking_id: string }
         Returns: Database["public"]["Enums"]["booking_status"]
       }
+      admin_approve_registration: {
+        Args: { p_registration_id: string }
+        Returns: Database["public"]["Enums"]["registration_status"]
+      }
       admin_cancel_booking: {
         Args: {
           p_booking_id: string
@@ -576,6 +747,10 @@ export type Database = {
           refund_id: string
         }[]
       }
+      admin_cancel_open_play: {
+        Args: { p_open_play_id: string }
+        Returns: number
+      }
       admin_complete_refund: {
         Args: { p_proof_path: string; p_refund_id: string }
         Returns: Database["public"]["Enums"]["refund_status"]
@@ -586,6 +761,17 @@ export type Database = {
           booking_id: string
           ref_code: string
         }[]
+      }
+      admin_create_open_play: {
+        Args: {
+          p_fee?: number
+          p_hours: number
+          p_level?: Database["public"]["Enums"]["open_play_level"]
+          p_max_players?: number
+          p_note?: string
+          p_start_at: string
+        }
+        Returns: string
       }
       admin_customers: {
         Args: {
@@ -633,6 +819,10 @@ export type Database = {
         Args: { p_booking_id: string; p_reason: string }
         Returns: Database["public"]["Enums"]["booking_status"]
       }
+      admin_reject_registration: {
+        Args: { p_reason: string; p_registration_id: string }
+        Returns: Database["public"]["Enums"]["registration_status"]
+      }
       admin_remove_block: { Args: { p_booking_id: string }; Returns: undefined }
       admin_reply_feedback: {
         Args: { p_feedback_id: string; p_reply: string }
@@ -659,12 +849,32 @@ export type Database = {
           total_earnings: number
         }[]
       }
+      admin_update_open_play: {
+        Args: {
+          p_fee: number
+          p_hours?: number
+          p_level: Database["public"]["Enums"]["open_play_level"]
+          p_max_players: number
+          p_note: string
+          p_open_play_id: string
+          p_start_at?: string
+        }
+        Returns: undefined
+      }
+      cancel_registration: {
+        Args: { p_registration_id: string }
+        Returns: Database["public"]["Enums"]["registration_status"]
+      }
       cancel_unpaid_booking: {
         Args: { p_booking_id: string; p_guest_token?: string }
         Returns: Database["public"]["Enums"]["booking_status"]
       }
       check_payment_upload: {
         Args: { p_booking_id: string; p_guest_token?: string }
+        Returns: boolean
+      }
+      check_registration_upload: {
+        Args: { p_registration_id: string }
         Returns: boolean
       }
       claim_guest_bookings: { Args: { p_guest_token: string }; Returns: number }
@@ -818,6 +1028,33 @@ export type Database = {
         Args: { p_booking_id: string; p_guest_token?: string }
         Returns: string
       }
+      open_play_feed: {
+        Args: { p_open_play_id?: string }
+        Returns: {
+          confirmed: number
+          end_at: string
+          fee: number
+          hours: number
+          id: string
+          is_open: boolean
+          level: Database["public"]["Enums"]["open_play_level"]
+          max_players: number
+          my_hold_expires: string
+          my_registration: string
+          my_status: Database["public"]["Enums"]["registration_status"]
+          note: string
+          start_at: string
+          status: Database["public"]["Enums"]["open_play_status"]
+          taken: number
+        }[]
+      }
+      open_play_players: {
+        Args: { p_open_play_id: string }
+        Returns: {
+          is_me: boolean
+          player: string
+        }[]
+      }
       post_comments: {
         Args: { p_post_id: string }
         Returns: {
@@ -826,6 +1063,15 @@ export type Database = {
           created_at: string
           id: string
           is_mine: boolean
+        }[]
+      }
+      register_open_play: {
+        Args: { p_open_play_id: string }
+        Returns: {
+          fee: number
+          hold_expires_at: string
+          ref_code: string
+          registration_id: string
         }[]
       }
       request_cancellation: {
@@ -866,6 +1112,10 @@ export type Database = {
         Args: { p_booking_id: string; p_guest_token?: string; p_path: string }
         Returns: Database["public"]["Enums"]["booking_status"]
       }
+      submit_registration_proof: {
+        Args: { p_path: string; p_registration_id: string }
+        Returns: Database["public"]["Enums"]["registration_status"]
+      }
     }
     Enums: {
       booking_actor: "customer" | "owner"
@@ -880,8 +1130,17 @@ export type Database = {
         | "cancel_requested"
         | "blocked"
       feedback_status: "open" | "in_progress" | "resolved"
+      open_play_level: "all" | "beginner" | "intermediate" | "advanced"
+      open_play_status: "scheduled" | "cancelled"
       reaction_type: "like" | "haha"
       refund_status: "requested" | "approved" | "declined" | "completed"
+      registration_status:
+        | "pending_payment"
+        | "pending_review"
+        | "confirmed"
+        | "rejected"
+        | "expired"
+        | "cancelled"
       user_role: "customer" | "owner"
     }
     CompositeTypes: {
@@ -1023,8 +1282,18 @@ export const Constants = {
         "blocked",
       ],
       feedback_status: ["open", "in_progress", "resolved"],
+      open_play_level: ["all", "beginner", "intermediate", "advanced"],
+      open_play_status: ["scheduled", "cancelled"],
       reaction_type: ["like", "haha"],
       refund_status: ["requested", "approved", "declined", "completed"],
+      registration_status: [
+        "pending_payment",
+        "pending_review",
+        "confirmed",
+        "rejected",
+        "expired",
+        "cancelled",
+      ],
       user_role: ["customer", "owner"],
     },
   },

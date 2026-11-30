@@ -51,11 +51,13 @@ async function RefundsData({ searchParams }: { searchParams: SearchParams }) {
   const supabase = await createClient();
 
   const [requests, toSend, history] = await Promise.all([
-    supabase.from("refunds").select(SELECT).eq("status", "requested").order("requested_at", { ascending: true }),
-    supabase.from("refunds").select(SELECT).eq("status", "approved").order("decided_at", { ascending: true }),
+    // booking refunds only for now; open-play refunds join this page in Phase 8 part E
+    supabase.from("refunds").select(SELECT).not("booking_id", "is", null).eq("status", "requested").order("requested_at", { ascending: true }),
+    supabase.from("refunds").select(SELECT).not("booking_id", "is", null).eq("status", "approved").order("decided_at", { ascending: true }),
     supabase
       .from("refunds")
       .select(SELECT)
+      .not("booking_id", "is", null)
       .in("status", ["completed", "declined"])
       .order("updated_at", { ascending: false })
       .limit(HISTORY_LIMIT),
@@ -90,7 +92,7 @@ async function RefundsData({ searchParams }: { searchParams: SearchParams }) {
 
   const items: RefundItem[] = rows.flatMap((r) => {
     const b = r.booking;
-    if (!b) return [];
+    if (!b || !r.booking_id) return [];
     const start = Date.parse(b.start_at);
     const startHour = manilaHour(new Date(start));
     return [

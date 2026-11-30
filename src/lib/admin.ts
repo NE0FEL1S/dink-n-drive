@@ -34,6 +34,7 @@ export const getRefundsToDoCount = cache(async (): Promise<number> => {
   const { count, error } = await supabase
     .from("refunds")
     .select("id", { count: "exact", head: true })
+    .not("booking_id", "is", null) // open-play refunds join the Refunds page in Phase 8 part E
     .in("status", ["requested", "approved"]);
   if (error) throw new Error(`refunds count: ${error.message}`);
   return count ?? 0;
