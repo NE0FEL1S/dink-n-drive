@@ -1,0 +1,378 @@
+/* Landing page (/): ported from the approved prototype in
+   docs/reference/landing-prototype/template.html (DESIGN.md §5).
+   Everything is scoped under .landing so nothing leaks into other pages. */
+
+.landing {
+  --l-navy-900: #0F1B33;
+  --l-navy-700: #1F3453;
+  --l-slate-500: #5B6B82;
+  --l-slate-300: #8A97A8;
+  --l-orange-600: #BF4A12;
+  --l-orange-50: #FFF3EC;
+  --l-cta-top: #FB8C47;
+  --l-cta-mid: #F2722B;
+  --l-cta-bot: #EC6620;
+  --l-white: #FFFFFF;
+  --l-sky-deep: #0C4677;
+  --l-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  --l-grad: linear-gradient(180deg, var(--l-cta-top) 0%, var(--l-cta-mid) 45%, var(--l-cta-bot) 100%);
+  --l-grad-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 10px 24px rgb(236 102 32 / 0.38), 0 2px 6px rgb(150 50 0 / 0.18);
+  --l-frost: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.4 -0.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+
+  position: relative;
+  height: 100dvh;
+  min-height: 640px;
+  overflow: hidden;
+  background: var(--l-sky-deep);
+  color: var(--l-navy-700);
+  font-size: 16px;
+  line-height: 1.5;
+}
+.landing :focus-visible { outline: 2px solid var(--l-white); outline-offset: 3px; box-shadow: 0 0 0 5px var(--l-navy-900); }
+
+.landing .l-bg { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; pointer-events: none; }
+.landing .l-snow { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 8; pointer-events: none; }
+.landing .l-scene {
+  position: relative; height: 100%;
+  padding-top: max(10px, env(safe-area-inset-top, 0px));
+  padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(14px, env(safe-area-inset-left, 0px));
+  padding-right: max(14px, env(safe-area-inset-right, 0px));
+}
+.landing .l-stage { position: relative; width: 100%; height: 100%; }
+@media (min-width: 700px) {
+  .landing .l-scene { padding-top: 20px; padding-bottom: 20px; padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); }
+}
+.landing .l-abs { position: absolute; }
+
+/* ---------- frosted ice slab ---------- */
+.landing .l-panel-shadow { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; overflow: visible; pointer-events: none; filter: blur(30px); transform: translateY(26px); }
+.landing .l-panel {
+  position: absolute; z-index: 2; border-radius: 30px;
+  background:
+    var(--l-frost),
+    radial-gradient(75% 65% at 24% 44%, rgb(255 255 255 / 0.40), rgb(255 255 255 / 0) 72%),
+    linear-gradient(115deg, transparent 0 12%, rgb(255 255 255 / 0.16) 15%, rgb(255 255 255 / 0.04) 21%, transparent 24%),
+    linear-gradient(160deg, rgb(255 255 255 / 0.56) 0%, rgb(238 246 252 / 0.40) 45%, rgb(226 238 248 / 0.34) 70%, rgb(255 255 255 / 0.46) 100%);
+  background-size: 180px 180px, auto, auto, auto;
+  -webkit-backdrop-filter: blur(16px) saturate(150%) brightness(1.06);
+  backdrop-filter: blur(16px) saturate(150%) brightness(1.06);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.7), inset 0 0 26px rgb(255 255 255 / 0.55), inset 0 -18px 40px rgb(190 214 236 / 0.25);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .landing .l-panel { background: var(--l-frost), rgb(232 242 250 / 0.94); }
+}
+
+/* ---------- logo ---------- */
+.landing .l-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--l-navy-900); min-height: 44px; }
+.landing .l-logo svg { width: 38px; height: 38px; flex: none; filter: drop-shadow(0 4px 8px rgb(236 102 32 / 0.35)); }
+.landing .l-logo .l-wm { display: grid; line-height: 1; }
+.landing .l-logo .l-wm b { font-family: var(--l-display); font-weight: 750; font-variation-settings: "opsz" 48; font-size: 21px; letter-spacing: -0.02em; white-space: nowrap; }
+.landing .l-logo .l-wm b em { font-style: italic; font-weight: 600; color: var(--l-orange-600); padding-inline: 1px; }
+.landing .l-logo .l-wm small { margin-top: 4px; font-size: 9.5px; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; color: var(--l-navy-700); opacity: 0.85; }
+
+/* ---------- nav ---------- */
+/* z 9: above the text (7) and the snow (8), so the account and phone menus open on top.
+   The nav is a size container: the links show (centered in the panel) only when the
+   panel itself is wide enough; otherwise they fold into the menu button. */
+/* Site header: a full-width frosted bar pinned to the very top, edge to edge, with its
+   content edge to edge too (logo far left, account far right). */
+.landing .l-nav {
+  position: fixed !important; top: 0; left: 0; right: 0; z-index: 9; container: lnav / inline-size;
+  padding: env(safe-area-inset-top, 0px) max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
+  background: rgb(255 255 255 / 0.94);
+  border-bottom: 1px solid rgb(255 255 255 / 0.6);
+  box-shadow: 0 1px 0 rgb(15 27 51 / 0.05), 0 8px 24px rgb(4 24 48 / 0.12);
+}
+@supports (backdrop-filter: blur(1px)) {
+  .landing .l-nav { background: rgb(255 255 255 / 0.82); -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%); }
+}
+.landing .l-nav-row { display: flex; align-items: center; gap: 10px; height: 64px; }
+.landing .l-links { display: none; align-items: center; gap: 8px; padding: 4px; border-radius: 14px; background: rgb(255 255 255 / 0.36); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.6); }
+.landing .l-links a { display: flex; align-items: center; height: 38px; padding: 0 18px; border-radius: 10px; font-size: 14.5px; font-weight: 700; color: var(--l-navy-900); text-decoration: none; }
+.landing .l-links a:not([aria-current]):hover { background: rgb(255 255 255 / 0.55); }
+.landing .l-links a[aria-current="page"],
+.landing .l-grad { background: var(--l-grad); color: var(--l-white); text-shadow: 0 1px 1px rgb(150 50 0 / 0.35); box-shadow: var(--l-grad-shadow); border: 1px solid rgb(255 255 255 / 0.4); }
+.landing .l-nav-right { display: flex; align-items: center; gap: 10px; margin-left: auto; justify-self: end; }
+/* live Cebu (Manila) time, a small frosted chip beside the account area (wide bars only) */
+.landing .l-clock {
+  display: none; align-items: center; gap: 8px; height: 40px; padding: 0 14px 0 10px; border-radius: 12px;
+  background: rgb(255 255 255 / 0.6); box-shadow: inset 0 0 0 1px rgb(15 27 51 / 0.07);
+  color: var(--l-navy-900); white-space: nowrap; line-height: 1.1;
+}
+.landing .l-clock svg { width: 18px; height: 18px; color: var(--l-cta-bot); flex: none; }
+.landing .l-clock b { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.landing .l-clock small { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--l-slate-500); }
+@container lnav (min-width: 900px) { .landing .l-clock { display: inline-flex; } }
+.landing .l-links a { white-space: nowrap; }
+@container lnav (min-width: 770px) {
+  .landing .l-nav-row { display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); gap: 16px; }
+  .landing .l-links { display: flex; }
+  .landing .l-menu { display: none; }
+}
+.landing .l-login { height: 42px !important; padding: 0 20px !important; border-radius: 12px !important; font-size: 15.5px !important; font-weight: 800; position: relative; }
+/* 42px looks right in the nav; the tap area is 48px tall (DESIGN §7) */
+.landing .l-login::after { content: ""; position: absolute; inset: -4px -1px; } /* -1px: from inside the 1px border */
+.landing .l-grad:active { filter: brightness(0.94); transform: scale(0.98); }
+@media (max-width: 699px) {
+  .landing .l-logo svg { width: 34px; height: 34px; }
+  .landing .l-logo .l-wm b { font-size: 19px; }
+  .landing .l-logo .l-wm small { white-space: nowrap; }
+}
+@media (max-width: 379px) {
+  .landing .l-nav-row { gap: 6px; }
+  .landing .l-logo { gap: 8px; }
+  .landing .l-logo svg { width: 30px; height: 30px; }
+  .landing .l-logo .l-wm b { font-size: 17px; }
+  .landing .l-logo .l-wm small { font-size: 8.5px; letter-spacing: 0.14em; }
+  .landing .l-login { padding: 0 14px !important; font-size: 15px !important; }
+}
+@media (min-width: 700px) {
+  .landing .l-nav-row { height: 72px; }
+  .landing .l-nav { padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); }
+}
+
+/* ---------- status row at the top of the slab (where the nav used to be) ---------- */
+/* group | orange badge | open pill, evenly spaced so the badge sits midway between the two */
+.landing .l-info {
+  z-index: 7; container: linfo / inline-size;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+/* centred orange badge (button-like, not a second CTA) */
+.landing .l-badge {
+  display: none; align-items: center; gap: 7px; height: 42px; padding: 0 18px 0 14px; border-radius: 14px;
+  background: var(--l-grad); color: var(--l-white); text-shadow: 0 1px 1px rgb(150 50 0 / 0.35);
+  box-shadow: var(--l-grad-shadow); border: 1px solid rgb(255 255 255 / 0.4);
+  font-size: 13.5px; font-weight: 800; white-space: nowrap;
+}
+.landing .l-badge svg { width: 16px; height: 16px; filter: drop-shadow(0 1px 1px rgb(150 50 0 / 0.35)); }
+@container linfo (min-width: 720px) { .landing .l-badge { display: inline-flex; } }
+.landing .l-seg {
+  display: inline-flex; align-items: center; gap: 2px; padding: 4px; border-radius: 14px;
+  background: rgb(255 255 255 / 0.42); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.7), 0 4px 12px rgb(4 24 48 / 0.06);
+}
+.landing .l-seg > span {
+  display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 13px; border-radius: 10px;
+  font-size: 13.5px; font-weight: 700; color: var(--l-navy-900); white-space: nowrap;
+}
+.landing .l-seg > .l-seg-on {
+  background: var(--l-grad); color: var(--l-white); text-shadow: 0 1px 1px rgb(150 50 0 / 0.35);
+  box-shadow: var(--l-grad-shadow); border: 1px solid rgb(255 255 255 / 0.4); padding-left: 10px;
+}
+.landing .l-seg-on svg { width: 15px; height: 15px; filter: drop-shadow(0 1px 1px rgb(150 50 0 / 0.35)); }
+.landing .l-open {
+  display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 16px 0 14px; border-radius: 14px;
+  background: rgb(255 255 255 / 0.82); color: var(--l-navy-900);
+  font-size: 13.5px; font-weight: 700; white-space: nowrap;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.95), 0 4px 12px rgb(4 24 48 / 0.08);
+}
+.landing .l-open .l-dot { width: 9px; height: 9px; border-radius: 50%; background: #22C55E; box-shadow: 0 0 0 4px rgb(34 197 94 / 0.22); }
+.landing .l-open.l-closed .l-dot { background: var(--l-slate-300); box-shadow: 0 0 0 4px rgb(138 151 168 / 0.25); }
+@media (max-width: 699px) {
+  .landing .l-info { justify-content: center; }
+  .landing .l-open { display: none; }
+}
+
+/* ---------- words ---------- */
+.landing .l-head { z-index: 7; }
+/* laptops: the headline block is stretched to fill the slab (height set by the layout script);
+   the extra room goes evenly between the headline, paragraph, steps and button */
+@media (min-width: 700px) {
+  .landing .l-head { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; }
+}
+.landing h1 {
+  margin: 14px 0 0;
+  font-family: var(--l-display); font-weight: 760; font-variation-settings: "opsz" 144;
+  font-size: clamp(36px, 10.6vw, 46px); line-height: 0.98; letter-spacing: -0.03em;
+  color: var(--l-navy-900); text-wrap: balance;
+}
+.landing h1 span { display: block; width: fit-content; }
+.landing h1 em {
+  font-style: italic; font-weight: 650; letter-spacing: -0.02em;
+  background: linear-gradient(180deg, #F57A35 0%, #D9561A 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  padding-right: 0.08em;
+}
+.landing .l-para { margin: 12px 0 0; font-size: 15px; line-height: 22px; font-weight: 500; color: var(--l-navy-700); width: fit-content; max-width: 36ch; }
+.landing .l-para b { font-weight: 700; color: var(--l-navy-900); }
+/* numbered "how it works" row under the paragraph (laptops only) */
+.landing .l-steps { display: none; }
+@media (min-width: 700px) {
+  .landing .l-steps {
+    display: flex; align-items: center; gap: 8px; list-style: none; margin: 20px 0 0; padding: 0;
+    font-size: 13.5px; font-weight: 700; color: var(--l-navy-900); white-space: nowrap;
+  }
+  .landing .l-steps li { display: inline-flex; align-items: center; gap: 7px; }
+  .landing .l-steps li + li::before {
+    content: ""; width: 12px; height: 2px; border-radius: 2px; background: rgb(15 27 51 / 0.2); margin-right: 1px;
+  }
+  .landing .l-steps b {
+    display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+    background: var(--l-grad); color: var(--l-white); font-size: 10.5px; font-weight: 800; letter-spacing: 0.02em;
+    text-shadow: 0 1px 1px rgb(150 50 0 / 0.35); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 4px 10px rgb(236 102 32 / 0.25);
+  }
+}
+
+/* ---------- call to action ---------- */
+.landing .l-cta { z-index: 7; display: grid; gap: 14px; }
+.landing .l-book-wrap { display: flex; margin-top: 20px; }
+.landing .l-book {
+  height: 56px; padding: 0 26px 0 28px; border-radius: 16px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+  font-size: 19px; font-weight: 800; letter-spacing: 0.005em; text-decoration: none;
+  transition: transform 120ms ease, filter 120ms ease;
+}
+.landing .l-book:hover { filter: brightness(1.05); }
+.landing .l-book svg { width: 20px; height: 20px; }
+.landing .l-features { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; font-weight: 600; }
+.landing .l-features li { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.landing .l-features svg { width: 17px; height: 17px; color: var(--l-cta-mid); flex: none; }
+.landing .l-features li > span { display: grid; line-height: 1.15; }
+.landing .l-features li b { font-weight: inherit; }
+.landing .l-features li small { display: none; }
+@media (min-width: 700px) {
+  /* three small frosted cards on the slab's bottom edge, each with an orange icon circle */
+  .landing .l-features { gap: 16px; flex-wrap: nowrap; }
+  .landing .l-features li {
+    gap: 6px; padding: 6px 9px 6px 6px; border-radius: 14px;
+    background: rgb(255 255 255 / 0.55);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.85), 0 4px 12px rgb(4 24 48 / 0.06);
+  }
+  .landing .l-features li > svg {
+    box-sizing: content-box; width: 14px; height: 14px; padding: 6px; border-radius: 50%;
+    background: var(--l-grad); color: var(--l-white); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4);
+  }
+  .landing .l-features li b { font-size: 12px; font-weight: 800; color: var(--l-navy-900); }
+  .landing .l-features li small { display: block; font-size: 10.5px; font-weight: 600; color: var(--l-slate-500); }
+}
+@media (max-width: 699px) {
+  .landing .l-head { text-align: center; }
+  .landing .l-head h1 span { margin-inline: auto; }
+  .landing .l-para { margin-inline: auto; }
+  .landing .l-book-wrap { justify-content: center; }
+  .landing .l-book { min-width: 230px; }
+  .landing .l-features { color: var(--l-white); text-shadow: 0 1px 3px rgb(4 24 48 / 0.6); justify-content: center; font-size: 13.5px; }
+  .landing .l-features svg { color: #FFB27F; filter: drop-shadow(0 1px 2px rgb(4 24 48 / 0.5)); }
+}
+@media (min-width: 700px) {
+  .landing h1 { font-size: clamp(50px, 4.5vw, 70px); margin-top: 0; line-height: 0.96; }
+  .landing .l-para { font-size: clamp(16px, 1.25vw, 18px); line-height: 1.6; margin-top: 18px; }
+  .landing .l-book-wrap { margin-top: 28px; }
+  .landing .l-book { height: 60px; padding: 0 28px 0 30px; font-size: 19.5px; }
+  .landing .l-features { color: var(--l-navy-900); }
+}
+
+/* ---------- floating chips (laptop) ---------- */
+.landing .l-chip {
+  position: absolute; z-index: 6; pointer-events: none;
+  display: inline-flex; align-items: center; gap: 9px; height: 46px; padding: 0 17px 0 7px; border-radius: 999px;
+  background: var(--l-frost), rgb(255 255 255 / 0.78); background-size: 180px 180px, auto; color: var(--l-navy-900); white-space: nowrap;
+  -webkit-backdrop-filter: blur(12px) saturate(150%); backdrop-filter: blur(12px) saturate(150%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.9), inset 0 0 12px rgb(255 255 255 / 0.5), 0 12px 28px rgb(4 24 48 / 0.2);
+  font-size: 14.5px; font-weight: 700;
+  transform: translate3d(calc(var(--mx, 0) * var(--depth, 10px)), calc(var(--my, 0) * var(--depth, 10px) * 0.7), 0);
+}
+.landing .l-chip b { font-weight: 800; font-variant-numeric: tabular-nums; }
+.landing .l-chip i { width: 32px; height: 32px; border-radius: 50%; background: var(--l-grad); display: grid; place-items: center; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4); }
+.landing .l-chip i svg { width: 17px; height: 17px; color: var(--l-white); }
+/* right-hand column chips: same look, a touch more compact so the column fits beside the paddle */
+.landing .l-chip.l-chip-col { height: 42px; gap: 8px; padding: 0 15px 0 6px; font-size: 13.5px; }
+.landing .l-chip.l-chip-col i { width: 30px; height: 30px; }
+.landing .l-chip.l-chip-col i svg { width: 16px; height: 16px; }
+
+/* ---------- the real court: photo card (laptops only; a photo, not a link) ---------- */
+.landing .l-photo {
+  position: absolute; z-index: 6; width: 250px; margin: 0; pointer-events: none;
+  transform: translate3d(calc(var(--mx, 0) * 20px), calc(var(--my, 0) * 14px), 0) perspective(900px) rotateY(16deg) rotateZ(-4deg) scale(var(--k, 1));
+}
+.landing .l-photo[hidden] { display: none; }
+.landing .l-photo-in {
+  position: relative; display: block; padding: 10px 10px 0; border-radius: 22px; color: var(--l-navy-900);
+  background: var(--l-frost), linear-gradient(160deg, rgb(255 255 255 / 0.88), rgb(238 246 252 / 0.74)); background-size: 180px 180px, auto;
+  -webkit-backdrop-filter: blur(14px) saturate(150%); backdrop-filter: blur(14px) saturate(150%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.95), inset 0 0 22px rgb(255 255 255 / 0.6), 0 34px 60px rgb(4 24 48 / 0.35), 0 6px 14px rgb(4 24 48 / 0.15);
+  animation: l-floatCard 7s ease-in-out infinite;
+}
+@keyframes l-floatCard { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+/* a little snow resting on the card's top edge: overlapping lumps on a soft base, so it reads as one mound */
+.landing .l-photo-in::before {
+  content: ""; position: absolute; z-index: 1; left: 16px; top: -9px; width: 116px; height: 17px; pointer-events: none;
+  background:
+    radial-gradient(ellipse 58px 9px at 56px 17px, #fff 97%, #fff0),
+    radial-gradient(circle at 12px 12px, #fff 6.5px, #fff0 7px),
+    radial-gradient(circle at 24px 9px, #fff 8.5px, #fff0 9px),
+    radial-gradient(circle at 38px 7.5px, #fff 9px, #fff0 9.5px),
+    radial-gradient(circle at 52px 8.5px, #fff 8.5px, #fff0 9px),
+    radial-gradient(circle at 66px 10px, #fff 7.5px, #fff0 8px),
+    radial-gradient(circle at 80px 11.5px, #fff 6px, #fff0 6.5px),
+    radial-gradient(circle at 93px 13px, #fff 4.5px, #fff0 5px),
+    radial-gradient(circle at 104px 14.5px, #fff 3px, #fff0 3.5px);
+  filter: drop-shadow(0 1.5px 1.5px rgb(110 140 175 / 0.45));
+}
+.landing .l-photo-img {
+  position: relative; display: block; aspect-ratio: 5 / 6; border-radius: 14px; overflow: hidden;
+  background: #9fc3e4; box-shadow: 0 2px 8px rgb(4 24 48 / 0.18);
+}
+.landing .l-photo-img img { object-fit: cover; object-position: 53% 58%; }
+.landing .l-photo-img::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.55); }
+.landing .l-photo-cap { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 4px 13px 6px; }
+.landing .l-photo-cap b { display: block; font-family: var(--l-display); font-weight: 750; font-size: 17px; line-height: 1.15; white-space: nowrap; }
+.landing .l-photo-cap small { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 700; color: var(--l-slate-500); white-space: nowrap; }
+.landing .l-photo-cap i {
+  display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 50%;
+  background: var(--l-grad); color: var(--l-white); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 4px 10px rgb(236 102 32 / 0.35);
+}
+.landing .l-photo-cap i svg { width: 17px; height: 17px; }
+
+/* ---------- paddle, ball, shards ---------- */
+.landing .l-fx { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; overflow: visible; }
+.landing .l-paddle, .landing .l-ball, .landing .l-shard { position: absolute; pointer-events: none; }
+.landing .l-paddle { z-index: 4; }
+.landing .l-ball { z-index: 6; }
+.landing .l-trail { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; overflow: visible; transform: translate3d(calc(var(--mx, 0) * -14px), calc(var(--my, 0) * -10px), 0); }
+.landing .l-trail .ring { transform-box: fill-box; transform-origin: center; animation: l-ring 2.2s ease-out infinite; }
+.landing .l-trail .rays { transform-box: fill-box; transform-origin: center; animation: l-rays 2.2s ease-out infinite; }
+@keyframes l-ring { 0% { transform: scale(0.45); opacity: 0.95; } 70% { opacity: 0; } 100% { transform: scale(1.7); opacity: 0; } }
+@keyframes l-rays { 0% { transform: scale(0.85); opacity: 1; } 60% { opacity: 0.35; } 100% { transform: scale(1.08); opacity: 1; } }
+.landing .l-fx .glint { transform-box: fill-box; transform-origin: center; animation: l-glint 3.2s ease-in-out infinite; }
+@keyframes l-glint { 0%, 100% { opacity: 0.2; transform: scale(0.6); } 50% { opacity: 1; transform: scale(1.1); } }
+.landing .l-shard { z-index: 5; }
+.landing .l-par { position: relative; width: 100%; height: 100%; will-change: transform; }
+.landing .l-paddle .l-par { transform: translate3d(calc(var(--mx, 0) * -12px), calc(var(--my, 0) * -9px), 0) rotate(calc(var(--mx, 0) * 2.5deg)); }
+.landing .l-ball .l-par { transform: translate3d(calc(var(--mx, 0) * -14px), calc(var(--my, 0) * -10px), 0); }
+.landing .l-shard .l-par { transform: translate3d(calc(var(--mx, 0) * var(--depth, -20px)), calc(var(--my, 0) * var(--depth, -20px) * 0.7), 0); }
+.landing .l-paddle img { width: 100%; height: 100%; display: block; animation: l-floatP 6.5s ease-in-out infinite; transform-origin: 30% 74%; filter: drop-shadow(0 30px 28px rgb(4 24 48 / 0.42)) drop-shadow(0 4px 6px rgb(4 24 48 / 0.2)); }
+.landing .l-ball img { width: 100%; height: 100%; display: block; filter: drop-shadow(0 26px 30px rgb(4 24 48 / 0.42)); animation: l-floatB 5s ease-in-out infinite; }
+.landing .l-shard .l-glass {
+  width: 100%; height: 100%;
+  background: var(--l-frost), linear-gradient(135deg, rgb(255 255 255 / 0.95) 0%, rgb(255 255 255 / 0.55) 22%, rgb(214 232 248 / 0.35) 55%, rgb(255 255 255 / 0.8) 88%);
+  background-size: 60px 60px, auto;
+  -webkit-backdrop-filter: blur(3px) brightness(1.12); backdrop-filter: blur(3px) brightness(1.12);
+  animation: l-floatS 5.2s ease-in-out infinite;
+}
+@keyframes l-floatP { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-10px) rotate(-1.2deg); } }
+@keyframes l-floatB { 0%, 100% { transform: translate(0, 0) rotate(0deg); } 50% { transform: translate(-5px, 4px) rotate(16deg); } }
+@keyframes l-floatS { 0%, 100% { transform: translate(0, 0) rotate(var(--r0, 0deg)); } 50% { transform: translate(var(--dx, 4px), var(--dy, -8px)) rotate(var(--r1, 12deg)); } }
+
+/* Hidden until the first layout pass has placed everything (avoids a flash of unpositioned parts). */
+.landing .l-stage:not(.l-ready) .l-paddle,
+.landing .l-stage:not(.l-ready) .l-ball,
+.landing .l-stage:not(.l-ready) .l-shard,
+.landing .l-stage:not(.l-ready) .l-chip,
+.landing .l-stage:not(.l-ready) .l-photo { visibility: hidden; }
+
+/* entrance: the paddle smashes out, cracks run, shards fly (once, ~1 s) */
+.landing .l-intro .l-paddle { animation: l-smash 950ms cubic-bezier(.16, 1.25, .35, 1) both; }
+.landing .l-intro .l-shard { animation: l-burst 1000ms cubic-bezier(.15, .9, .3, 1) both; }
+.landing .l-intro .l-ball { animation: l-ballIn 1100ms cubic-bezier(.18, 1.1, .3, 1) 120ms both; }
+.landing .l-intro .l-fx .crack { stroke-dasharray: 1; animation: l-draw 700ms ease-out 140ms both; }
+.landing .l-intro .l-fx .frag { animation: l-fragIn 600ms ease-out 80ms both; transform-box: fill-box; transform-origin: center; }
+@keyframes l-smash { from { transform: translate(-3%, 7%) scale(0.8); } to { transform: none; } }
+@keyframes l-burst { from { transform: translate(var(--fx, 0), var(--fy, 0)) scale(0.3) rotate(-50deg); } to { transform: none; } }
+@keyframes l-ballIn { from { transform: translate(var(--fx, 0), var(--fy, 0)) scale(0.35); } to { transform: none; } }
+@keyframes l-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes l-fragIn { from { transform: scale(0.97); opacity: 0.4; } to { transform: none; opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .landing .l-paddle img, .landing .l-ball img, .landing .l-shard .l-glass,
+  .landing .l-trail .ring, .landing .l-trail .rays, .landing .l-fx .glint, .landing .l-photo-in { animation: none; }
+}
