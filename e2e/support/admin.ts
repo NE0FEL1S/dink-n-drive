@@ -151,6 +151,9 @@ export async function cleanupTestData(scope: "run" | "stale"): Promise<{ users: 
   for (const id of userIds) communityFiles += await removeCommunityPhotos(id);
   // Feedback photos sit under <feedback_id>/ (no user folder), so they're found through the rows.
   const feedbackFiles = await removeFeedbackPhotos(userIds);
+  // Open plays posted by test owners aren't tagged by email: remove them (registrations and
+  // their refunds go with them) and the court blocks they hold, before the users are deleted.
+  await removeOpenPlays(userIds);
 
   for (const id of userIds) {
     let { error } = await admin().auth.admin.deleteUser(id);
@@ -203,4 +206,30 @@ async function removeFeedbackPhotos(userIds: string[]): Promise<number> {
     }
   }
   return removed;
+}
+
+/** Deletes the open plays the given users posted, their court blocks, and their receipt/refund files. */
+async function removeOpenPlays(userIds: string[]) {
+  for (let i = 0; i < userIds.length; i += 100) {
+    const { data, error } = await admin()
+      .from("open_plays")
+      .select("id, block_id, registrations:open_play_registrations(id)")
+      .in("created_by", userIds.slice(i, i + 100));
+    if (error) throw new Error(`cleanup open plays: ${error.message}`);
+    if (!data.length) continue;
+    const regIds = data.flatMap((s) => s.registrations.map((g) => g.id));
+    for (const bucket of ["payment-proofs", "refund-proofs"] as const) {
+      for (const id of regIds) {
+        const { data: files } = await admin().storage.from(bucket).list(id);
+        if (files?.length) await admin().storage.from(bucket).remove(files.map((f) => `${id}/${f.name}`));
+      }
+    }
+    const blocks = data.map((s) => s.block_id).filter((b): b is string => !!b);
+    const del = await admin().from("open_plays").delete().in("id", data.map((s) => s.id));
+    if (del.error) throw new Error(`cleanup delete open plays: ${del.error.message}`);
+    if (blocks.length) {
+      const delBlocks = await admin().from("bookings").delete().in("id", blocks);
+      if (delBlocks.error) throw new Error(`cleanup delete open play blocks: ${delBlocks.error.message}`);
+    }
+  }
 }

@@ -54,7 +54,7 @@ export const RECEIPT_PNG = Buffer.from(
 
 type BookingStatus = "pending_payment" | "pending_review" | "confirmed" | "rejected" | "expired" | "cancelled";
 
-const REF_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+export const REF_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 
 /**
  * Inserts a tagged guest booking directly (secret key, so no booking-window or opening

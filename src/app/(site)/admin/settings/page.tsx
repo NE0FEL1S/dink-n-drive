@@ -30,7 +30,7 @@ async function SettingsData() {
   const { data: s, error } = await supabase
     .from("settings")
     .select(
-      "court_name, hourly_rate, paddle_fee, paddle_count, open_hour, close_hour, hold_minutes, max_advance_days, max_unpaid_bookings, cancel_cutoff_hours, cancel_fee, gcash_qr_path, updated_at, editor:profiles!settings_updated_by_fkey(full_name)",
+      "court_name, hourly_rate, paddle_fee, paddle_count, open_play_fee, open_hour, close_hour, hold_minutes, max_advance_days, max_unpaid_bookings, cancel_cutoff_hours, cancel_fee, gcash_qr_path, updated_at, editor:profiles!settings_updated_by_fkey(full_name)",
     )
     .single();
 
@@ -51,6 +51,7 @@ async function SettingsData() {
           hourly_rate: String(s.hourly_rate),
           paddle_fee: String(s.paddle_fee),
           paddle_count: String(s.paddle_count),
+          open_play_fee: String(s.open_play_fee),
           open_hour: String(s.open_hour),
           close_hour: String(s.close_hour),
           hold_minutes: String(s.hold_minutes),
