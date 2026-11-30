@@ -229,6 +229,8 @@
 .landing .l-features li > span { display: grid; line-height: 1.15; }
 .landing .l-features li b { font-weight: inherit; }
 .landing .l-features li small { display: none; }
+.landing .l-features .l-short { display: none; }
+@media (max-width: 699px) { .landing .l-features .l-short { display: inline; } }
 @media (min-width: 700px) {
   /* three small frosted cards on the slab's bottom edge, each with an orange icon circle */
   .landing .l-features { gap: 16px; flex-wrap: nowrap; }
@@ -250,8 +252,20 @@
   .landing .l-para { margin-inline: auto; }
   .landing .l-book-wrap { justify-content: center; }
   .landing .l-book { min-width: 230px; }
-  .landing .l-features { color: var(--l-white); text-shadow: 0 1px 3px rgb(4 24 48 / 0.6); justify-content: center; font-size: 13.5px; }
-  .landing .l-features svg { color: #FFB27F; filter: drop-shadow(0 1px 2px rgb(4 24 48 / 0.5)); }
+  /* one frosted bar of three cells (icon over a short label), matching the status row on top */
+  .landing .l-features {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; padding: 9px 4px;
+    border-radius: 18px; color: var(--l-navy-900); font-size: 12.5px; font-weight: 800;
+    background: var(--l-frost), rgb(255 255 255 / 0.84); background-size: 180px 180px, auto;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.95), 0 10px 26px rgb(4 24 48 / 0.22);
+  }
+  .landing .l-features li { flex-direction: column; justify-content: center; gap: 5px; padding: 0 4px; text-align: center; white-space: nowrap; }
+  .landing .l-features li + li { box-shadow: inset 1px 0 0 rgb(15 27 51 / 0.08); }
+  .landing .l-features li > svg {
+    box-sizing: content-box; width: 14px; height: 14px; padding: 6px; border-radius: 50%;
+    background: var(--l-grad); color: var(--l-white); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 3px 8px rgb(236 102 32 / 0.28);
+  }
+  .landing .l-features .l-long { display: none; }
 }
 @media (min-width: 700px) {
   .landing h1 { font-size: clamp(50px, 4.5vw, 70px); margin-top: 0; line-height: 0.96; }
@@ -360,12 +374,14 @@
 .landing .l-stage:not(.l-ready) .l-chip,
 .landing .l-stage:not(.l-ready) .l-photo { visibility: hidden; }
 
-/* entrance: the paddle smashes out, cracks run, shards fly (once, ~1 s) */
-.landing .l-intro .l-paddle { animation: l-smash 950ms cubic-bezier(.16, 1.25, .35, 1) both; }
-.landing .l-intro .l-shard { animation: l-burst 1000ms cubic-bezier(.15, .9, .3, 1) both; }
-.landing .l-intro .l-ball { animation: l-ballIn 1100ms cubic-bezier(.18, 1.1, .3, 1) 120ms both; }
-.landing .l-intro .l-fx .crack { stroke-dasharray: 1; animation: l-draw 700ms ease-out 140ms both; }
-.landing .l-intro .l-fx .frag { animation: l-fragIn 600ms ease-out 80ms both; transform-box: fill-box; transform-origin: center; }
+/* entrance: the paddle smashes out, cracks run, shards fly (once, ~1 s). It starts when the
+   paddle and ball images are ready (l-wait removed by the scene script), hidden until then. */
+.landing .l-wait .l-paddle, .landing .l-wait .l-ball, .landing .l-wait .l-shard, .landing .l-wait .l-trail { visibility: hidden; }
+.landing .l-intro:not(.l-wait) .l-paddle { animation: l-smash 950ms cubic-bezier(.16, 1.25, .35, 1) both; }
+.landing .l-intro:not(.l-wait) .l-shard { animation: l-burst 1000ms cubic-bezier(.15, .9, .3, 1) both; }
+.landing .l-intro:not(.l-wait) .l-ball { animation: l-ballIn 1100ms cubic-bezier(.18, 1.1, .3, 1) 120ms both; }
+.landing .l-intro:not(.l-wait) .l-fx .crack { stroke-dasharray: 1; animation: l-draw 700ms ease-out 140ms both; }
+.landing .l-intro:not(.l-wait) .l-fx .frag { animation: l-fragIn 600ms ease-out 80ms both; transform-box: fill-box; transform-origin: center; }
 @keyframes l-smash { from { transform: translate(-3%, 7%) scale(0.8); } to { transform: none; } }
 @keyframes l-burst { from { transform: translate(var(--fx, 0), var(--fy, 0)) scale(0.3) rotate(-50deg); } to { transform: none; } }
 @keyframes l-ballIn { from { transform: translate(var(--fx, 0), var(--fy, 0)) scale(0.35); } to { transform: none; } }
