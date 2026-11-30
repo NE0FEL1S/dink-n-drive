@@ -3,7 +3,7 @@ import { dayLabel, rangeLabel } from "../../src/lib/booking-time";
 import { admin, createTestOwner, createTestUser } from "../support/admin";
 import { freeAdminDay } from "../support/booking";
 import { insertTestOpenPlay, insertTestRegistration } from "../support/open-play";
-import { expectNoHorizontalScroll, heading, signIn } from "../support/ui";
+import { expectNoHorizontalScroll, signIn } from "../support/ui";
 
 /** Other runs share the database, so find this test's session by its date and time. */
 const card = (page: Page, day: string, start: number, end: number) =>
