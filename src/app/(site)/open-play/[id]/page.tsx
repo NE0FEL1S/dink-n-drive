@@ -1,0 +1,226 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { ArrowLeft, CheckCircle2, Clock3, Hourglass, Info } from "lucide-react";
+import { PageHeader } from "@/components/page-header";
+import { ButtonLink } from "@/components/ui/button";
+import { getProfile, isProfileComplete } from "@/lib/auth";
+import { dayLabel, nowMs, rangeLabel } from "@/lib/booking-time";
+import { initials, peso } from "@/lib/format";
+import { fetchOpenPlay, fetchOpenPlayPlayers, type PublicSession } from "@/lib/open-play-feed";
+import { LevelChip, SpotsMeter } from "../session-bits";
+import { ShareButton } from "../share-button";
+
+export const metadata: Metadata = { title: "Open play" };
+
+type Params = Promise<{ id: string }>;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * One open-play session (SPEC §13): the details, the viewer's way in (log in, complete the
+ * profile, join) or their own spot, and who's going. Shareable, so a link to a session that's
+ * over or cancelled still explains itself.
+ */
+export default function OpenPlaySessionPage({ params }: { params: Params }) {
+  return (
+    <main className="mx-auto w-full max-w-xl px-4 pt-8 pb-12 min-[390px]:px-5 sm:pt-12">
+      <Suspense fallback={<SessionSkeleton />}>
+        <SessionData params={params} />
+      </Suspense>
+    </main>
+  );
+}
+
+async function SessionData({ params }: { params: Params }) {
+  await connection();
+  const { id } = await params;
+  if (!UUID.test(id)) notFound();
+  const now = nowMs();
+  const [session, players, profile] = await Promise.all([fetchOpenPlay(id, now), fetchOpenPlayPlayers(id), getProfile()]);
+  if (session === null) notFound();
+  if (session === "error") {
+    return (
+      <p role="alert" className="rounded-[var(--radius-card)] bg-danger-bg px-4 py-3 text-[15px] font-medium text-danger">
+        We couldn&apos;t load this open play. Please refresh the page.
+      </p>
+    );
+  }
+
+  const viewer = !profile ? "guest" : isProfileComplete(profile) ? "member" : "incomplete";
+  const title = `Open play · ${dayLabel(session.day)}, ${rangeLabel(session.startHour, session.endHour)}`;
+
+  return (
+    <div className="grid gap-6">
+      <PageHeader eyebrow="Open play" title={dayLabel(session.day)} />
+
+      <section
+        aria-label="Session"
+        className="grid grid-cols-[minmax(0,1fr)] gap-4 rounded-[var(--radius-card)] border border-line bg-white p-4 shadow-[var(--shadow-soft)] min-[390px]:p-5"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="grid min-w-0 gap-0.5">
+            <p className="text-[22px] leading-7 font-bold text-navy-900 tabular-nums">{rangeLabel(session.startHour, session.endHour)}</p>
+            <p className="text-[15px] text-navy-700 tabular-nums">
+              <b className="font-bold text-navy-900">{peso(session.fee)}</b> per player · pay by GCash
+            </p>
+          </div>
+          <LevelChip level={session.level} />
+        </div>
+        {!session.cancelled && !session.over && <SpotsMeter session={session} />}
+        {session.note && (
+          <p className="rounded-[12px] bg-ice-50 px-4 py-3 text-[15px] leading-6 whitespace-pre-line [overflow-wrap:anywhere] text-navy-700">
+            {session.note}
+          </p>
+        )}
+        <JoinArea session={session} viewer={viewer} now={now} />
+        <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
+          <Link href="/open-play" className="-ml-3 inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-glacier-700 hover:bg-glacier-50">
+            <ArrowLeft className="size-4" aria-hidden="true" /> All sessions
+          </Link>
+          <ShareButton title={title} />
+        </div>
+      </section>
+
+      {!session.cancelled && (
+        <section aria-labelledby="players-title" className="grid gap-3 rounded-[var(--radius-card)] border border-line bg-white p-4 shadow-[var(--shadow-soft)] min-[390px]:p-5">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 id="players-title" className="text-[17px] font-bold text-navy-900">
+              Who&apos;s going
+            </h2>
+            <span className="text-sm font-semibold text-slate-500 tabular-nums">{players.length}</span>
+          </div>
+          {players.length === 0 ? (
+            <p className="text-[15px] leading-6 text-navy-700">No confirmed players yet. {session.isOpen ? "Be the first!" : ""}</p>
+          ) : (
+            <ol className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2">
+              {players.map((p, i) => (
+                <li key={i} className="flex min-w-0 items-center gap-3 rounded-[12px] bg-ice-50 px-3 py-2">
+                  <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-orange-50 text-xs font-bold text-orange-600">
+                    {initials(p.name)}
+                  </span>
+                  <span className="min-w-0 truncate text-[15px] font-semibold text-navy-900">{p.name}</span>
+                  {p.isMe && <span className="ml-auto shrink-0 rounded-full bg-success-bg px-2 py-0.5 text-xs font-bold text-success">You</span>}
+                </li>
+              ))}
+            </ol>
+          )}
+          <p className="text-sm text-slate-500">Players show here once the owner confirms their payment. Only first names and initials are shown.</p>
+        </section>
+      )}
+    </div>
+  );
+}
+
+/** What the viewer can do here: their own spot, a way in, or why joining is closed. */
+function JoinArea({ session: s, viewer, now }: { session: PublicSession; viewer: "guest" | "incomplete" | "member"; now: number }) {
+  const back = encodeURIComponent(`/open-play/${s.id}`);
+  const box = "flex items-start gap-3 rounded-[12px] px-4 py-3 text-[15px] leading-6";
+
+  if (s.cancelled) {
+    return (
+      <p className={`${box} bg-neutral-bg text-neutral`}>
+        <Info className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+        This open play was cancelled. Players who paid get a full refund by GCash.
+      </p>
+    );
+  }
+  if (s.over) {
+    return (
+      <p className={`${box} bg-neutral-bg text-neutral`}>
+        <Info className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+        This open play is over.
+      </p>
+    );
+  }
+
+  if (s.mine?.status === "confirmed") {
+    return (
+      <p className={`${box} bg-success-bg text-success`}>
+        <CheckCircle2 className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+        <span>
+          <b className="font-bold">You&apos;re in!</b> See you on the court.
+        </span>
+      </p>
+    );
+  }
+  if (s.mine?.status === "pending_review") {
+    return (
+      <p className={`${box} bg-info-bg text-info`}>
+        <Hourglass className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+        <span>Your GCash screenshot is with the owner. You&apos;ll be on the list once it&apos;s confirmed.</span>
+      </p>
+    );
+  }
+  if (s.mine?.status === "pending_payment" && s.mine.holdExpiresAt && Date.parse(s.mine.holdExpiresAt) > now) {
+    return (
+      <p className={`${box} bg-warning-bg text-warning`}>
+        <Clock3 className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+        <span>
+          Your spot is held until <b className="font-bold">{manilaClock(s.mine.holdExpiresAt)}</b>. Pay by GCash and send the screenshot to keep it.
+        </span>
+      </p>
+    );
+  }
+
+  if (Date.parse(s.startAt) <= now) {
+    return <p className={`${box} bg-neutral-bg text-neutral`}>Registration is closed: this session has started.</p>;
+  }
+  if (!s.isOpen) {
+    return (
+      <div className="grid gap-2">
+        <span aria-disabled="true" className="flex min-h-14 items-center justify-center rounded-full bg-ice-100 text-[17px] font-bold text-slate-500">
+          Full
+        </span>
+        <p className="text-center text-sm text-slate-500">Every spot is taken. Check back in case someone drops out.</p>
+      </div>
+    );
+  }
+
+  if (viewer === "guest") {
+    return (
+      <div className="grid gap-2">
+        <ButtonLink href={`/login?next=${back}`} variant="cta" className="min-h-14 w-full text-[17px]">
+          Log in to join
+        </ButtonLink>
+        <p className="text-center text-sm text-slate-500">Joining needs an account, so your name can show on the list.</p>
+      </div>
+    );
+  }
+  if (viewer === "incomplete") {
+    return (
+      <div className="grid gap-2">
+        <ButtonLink href={`/profile?next=${back}`} variant="cta" className="min-h-14 w-full text-[17px]">
+          Complete your profile to join
+        </ButtonLink>
+        <p className="text-center text-sm text-slate-500">Add your name and mobile number first.</p>
+      </div>
+    );
+  }
+  // Members: joining and paying arrive in Phase 8 part D.
+  return (
+    <div className="grid gap-2">
+      <span aria-disabled="true" className="flex min-h-14 items-center justify-center rounded-full bg-ice-100 text-[17px] font-bold text-slate-500 tabular-nums">
+        Join · {peso(s.fee)}
+      </span>
+      <p className="text-center text-sm text-slate-500">Joining opens soon.</p>
+    </div>
+  );
+}
+
+/** "6:42 PM" in Manila time. */
+function manilaClock(iso: string): string {
+  return new Date(iso).toLocaleTimeString("en-PH", { timeZone: "Asia/Manila", hour: "numeric", minute: "2-digit" });
+}
+
+function SessionSkeleton() {
+  return (
+    <div className="grid gap-6" aria-busy="true" aria-label="Loading open play">
+      <div className="h-20 w-48 animate-pulse rounded-2xl bg-white/40" />
+      <div className="h-72 animate-pulse rounded-[var(--radius-card)] bg-white/70" />
+      <div className="h-40 animate-pulse rounded-[var(--radius-card)] bg-white/70" />
+    </div>
+  );
+}

@@ -85,6 +85,7 @@ export function LandingScene({ copy, account }: { copy: LandingCopy; account: Re
                 <Link href="/" aria-current="page">
                   Home
                 </Link>
+                <Link href="/open-play">Open play</Link>
                 <Link href="/community">Community</Link>
                 <Link href="/feedback">Feedback</Link>
                 <Link href="/my-bookings">My bookings</Link>

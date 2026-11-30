@@ -7,6 +7,7 @@ import { Dropdown, menuItemClass } from "./dropdown";
 
 export const NAV_LINKS = [
   { href: "/", label: "Home" },
+  { href: "/open-play", label: "Open play" },
   { href: "/community", label: "Community" },
   { href: "/feedback", label: "Feedback" },
   { href: "/my-bookings", label: "My bookings" },
