@@ -1024,6 +1024,27 @@ export type Database = {
           total: number
         }[]
       }
+      my_open_play_registrations: {
+        Args: never
+        Returns: {
+          created_at: string
+          end_at: string
+          fee: number
+          has_refund_proof: boolean
+          hold_expires_at: string
+          hours: number
+          id: string
+          level: Database["public"]["Enums"]["open_play_level"]
+          open_play_id: string
+          ref_code: string
+          refund_amount: number
+          refund_status: Database["public"]["Enums"]["refund_status"]
+          reject_reason: string
+          session_status: Database["public"]["Enums"]["open_play_status"]
+          start_at: string
+          status: Database["public"]["Enums"]["registration_status"]
+        }[]
+      }
       my_refund_proof: {
         Args: { p_booking_id: string; p_guest_token?: string }
         Returns: string
