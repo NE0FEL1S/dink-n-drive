@@ -28,6 +28,7 @@ const settingsSchema = z
     hourly_rate: whole(0, 100_000, "Between ₱0 and ₱100,000."),
     paddle_fee: whole(0, 100_000, "Between ₱0 and ₱100,000."),
     paddle_count: whole(0, 100, "Between 0 and 100."),
+    open_play_fee: whole(0, 100_000, "Between ₱0 and ₱100,000."),
     open_hour: whole(0, 23, "Pick an opening hour."),
     close_hour: whole(1, 24, "Pick a closing hour."),
     hold_minutes: whole(1, 240, "Between 1 and 240 minutes."),

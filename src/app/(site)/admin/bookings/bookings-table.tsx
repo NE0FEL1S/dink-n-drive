@@ -1,7 +1,7 @@
 import { ExternalLink, Phone } from "lucide-react";
 import { StatusBadge } from "@/components/ui/status-badge";
 import type { AdminBookingRow } from "@/lib/admin-bookings";
-import { RemoveBlockButton } from "./block-hours";
+import { OpenPlayLink, RemoveBlockButton } from "./block-hours";
 import { OwnerCancelButton } from "./owner-cancel";
 import { dayLabel, rangeLabel } from "@/lib/booking-time";
 import { manilaDateTime, peso } from "@/lib/format";
@@ -92,7 +92,11 @@ export function BookingsTable({ rows, proofUrls }: Props) {
                       {r.blockNote ? ` · ${r.blockNote}` : ""}
                     </p>
                     <div className="-ml-3">
-                      <RemoveBlockButton blockId={r.id} label={`${dayLabel(r.day)}, ${rangeLabel(r.startHour, r.endHour)}`} />
+                      {r.openPlayId ? (
+                        <OpenPlayLink />
+                      ) : (
+                        <RemoveBlockButton blockId={r.id} label={`${dayLabel(r.day)}, ${rangeLabel(r.startHour, r.endHour)}`} />
+                      )}
                     </div>
                   </div>
                 ) : (
@@ -167,7 +171,11 @@ export function BookingsTable({ rows, proofUrls }: Props) {
                         <span className="block font-semibold text-navy-900">Owner block</span>
                         {r.blockNote && <span className="block truncate">{r.blockNote}</span>}
                         <span className="-ml-3 block">
-                          <RemoveBlockButton blockId={r.id} label={`${dayLabel(r.day)}, ${rangeLabel(r.startHour, r.endHour)}`} />
+                          {r.openPlayId ? (
+                            <OpenPlayLink />
+                          ) : (
+                            <RemoveBlockButton blockId={r.id} label={`${dayLabel(r.day)}, ${rangeLabel(r.startHour, r.endHour)}`} />
+                          )}
                         </span>
                       </>
                     ) : (

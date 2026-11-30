@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
-import { CalendarDays, LayoutDashboard, MessageSquareText, RotateCcw, Settings, ShieldCheck, Users, Wallet, type LucideIcon } from "lucide-react";
+import { CalendarDays, Handshake, LayoutDashboard, MessageSquareText, RotateCcw, Settings, ShieldCheck, Users, Wallet, type LucideIcon } from "lucide-react";
 
 type Section = { href: string; label: string; icon: LucideIcon; badge?: "payments" | "refunds" | "feedback" };
 
@@ -15,6 +15,7 @@ const SECTIONS: Section[] = [
   { href: "/admin/refunds", label: "Refunds", icon: RotateCcw, badge: "refunds" },
   { href: "/admin/customers", label: "Customers", icon: Users },
   { href: "/admin/feedback", label: "Feedback", icon: MessageSquareText, badge: "feedback" },
+  { href: "/admin/open-play", label: "Open Play", icon: Handshake },
   { href: "/admin/moderation", label: "Moderation", icon: ShieldCheck },
   { href: "/admin/settings", label: "Settings", icon: Settings },
 ];

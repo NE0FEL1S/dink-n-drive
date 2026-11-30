@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { Ban, Check } from "lucide-react";
 import { Button, buttonClass, Spinner } from "@/components/ui/button";
@@ -246,7 +247,12 @@ function HourRow({
           <b className="font-semibold">Blocked</b>
           {h.note ? ` · ${h.note}` : ""}
         </span>
-        {h.first && (
+        {h.first && h.openPlay && (
+          <div className="flex w-full justify-end">
+            <OpenPlayLink />
+          </div>
+        )}
+        {h.first && !h.openPlay && (
           <div className="flex w-full justify-end">
             <RemoveBlockButton
               blockId={h.blockId}
@@ -260,6 +266,18 @@ function HourRow({
     );
   }
   return null;
+}
+
+/** An open play's court time is changed or cancelled with the session, not removed as a block. */
+export function OpenPlayLink() {
+  return (
+    <Link
+      href="/admin/open-play"
+      className="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold text-glacier-700 hover:bg-glacier-50 active:bg-glacier-50"
+    >
+      Manage in Open Play →
+    </Link>
+  );
 }
 
 /**
