@@ -7,6 +7,7 @@ import { requireOwner } from "@/lib/auth";
 import { sentLabel } from "@/lib/admin-time";
 import { manilaDay, nowMs } from "@/lib/booking-time";
 import { manilaHour } from "@/lib/format";
+import { LEVEL_LABELS, sessionTime } from "@/lib/open-play";
 import { toLocalPhMobile } from "@/lib/phone";
 import { createClient } from "@/lib/supabase/server";
 import { PaymentQueue, type PaymentItem } from "./payment-queue";
@@ -39,16 +40,24 @@ async function PaymentsData() {
   const now = nowMs();
   const supabase = await createClient();
 
-  const { data, error } = await supabase
+  const [{ data, error }, regs] = await Promise.all([
+    supabase
     .from("bookings")
     .select(
       "id, ref_code, user_id, contact_name, contact_email, contact_phone, start_at, hours, paddle_rented, total, payment_proof_path, payment_submitted_at, status",
     )
     .eq("kind", "customer")
     .or(AWAITING_PAYMENT_REVIEW)
-    .order("payment_submitted_at", { ascending: true, nullsFirst: true });
+    .order("payment_submitted_at", { ascending: true, nullsFirst: true }),
+    // open-play registrations waiting for review (Phase 8), with their session
+    supabase
+      .from("open_play_registrations")
+      .select("id, ref_code, player_name, contact_email, contact_phone, fee, payment_proof_path, payment_submitted_at, session:open_plays!open_play_registrations_open_play_id_fkey(start_at, hours, level)")
+      .eq("status", "pending_review")
+      .order("payment_submitted_at", { ascending: true }),
+  ]);
 
-  if (error) {
+  if (error || regs.error) {
     return (
       <p role="alert" className="rounded-[var(--radius-card)] bg-danger-bg px-4 py-3 text-[15px] font-medium text-danger">
         We couldn&apos;t load the payments. Please refresh the page.
@@ -57,7 +66,7 @@ async function PaymentsData() {
   }
 
   // Private bucket: short-lived signed links, made with the owner's session (storage RLS).
-  const paths = data.map((b) => b.payment_proof_path).filter((p): p is string => !!p);
+  const paths = [...data, ...(regs.data ?? [])].map((b) => b.payment_proof_path).filter((p): p is string => !!p);
   const urls = new Map<string, string>();
   if (paths.length) {
     const { data: signed } = await supabase.storage.from("payment-proofs").createSignedUrls(paths, PROOF_URL_SECONDS);
@@ -68,6 +77,8 @@ async function PaymentsData() {
     const start = Date.parse(b.start_at);
     const startHour = manilaHour(new Date(start));
     return {
+      kind: "booking" as const,
+      sentAt: b.payment_submitted_at,
       id: b.id,
       ref: b.ref_code,
       day: manilaDay(start),
@@ -86,7 +97,38 @@ async function PaymentsData() {
     };
   });
 
-  return <PaymentQueue items={items} />;
+  const openPlay: PaymentItem[] = (regs.data ?? []).flatMap((g) => {
+    if (!g.session) return [];
+    const t = sessionTime(g.session.start_at, g.session.hours);
+    return [
+      {
+        kind: "open_play" as const,
+        sentAt: g.payment_submitted_at,
+        id: g.id,
+        ref: g.ref_code,
+        day: t.day,
+        startHour: t.startHour,
+        endHour: t.endHour,
+        hours: g.session.hours,
+        paddles: false,
+        total: g.fee,
+        name: g.player_name,
+        email: g.contact_email ?? "",
+        phone: toLocalPhMobile(g.contact_phone),
+        isGuest: false,
+        sent: g.payment_submitted_at ? sentLabel(Date.parse(g.payment_submitted_at), now) : null,
+        proofUrl: g.payment_proof_path ? (urls.get(g.payment_proof_path) ?? null) : null,
+        cancelRequested: false,
+        levelLabel: LEVEL_LABELS[g.session.level],
+      },
+    ];
+  });
+
+  // one queue, oldest receipt first
+  const queue = [...items, ...openPlay]
+    .sort((a, b) => (a.sentAt ? Date.parse(a.sentAt) : 0) - (b.sentAt ? Date.parse(b.sentAt) : 0));
+
+  return <PaymentQueue items={queue} />;
 }
 
 function QueueSkeleton() {

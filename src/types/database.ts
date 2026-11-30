@@ -790,6 +790,7 @@ export type Database = {
           last_visit: string
           name: string
           next_visit: string
+          open_plays: number
           phone: string
           total_count: number
           total_spent: number
@@ -804,6 +805,7 @@ export type Database = {
           day: string
           earnings: number
           hours: number
+          open_play_fees: number
           paddle_revenue: number
         }[]
       }
@@ -842,6 +844,8 @@ export type Database = {
           cancel_fees: number
           court_revenue: number
           hours: number
+          open_play_fees: number
+          open_play_players: number
           paddle_revenue: number
           pending_review: number
           pending_review_amount: number

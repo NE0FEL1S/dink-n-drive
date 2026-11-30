@@ -19,8 +19,11 @@ function barPath(x: number, y: number, w: number, h: number): string {
 }
 
 function details(p: ChartData["points"][number]): string {
-  if (p.bookings === 0) return p.earnings > 0 ? "Kept cancellation fees" : "No paid bookings";
-  return `${p.bookings === 1 ? "1 booking" : `${p.bookings} bookings`} · ${p.hours} h`;
+  const parts: string[] = [];
+  if (p.bookings > 0) parts.push(`${p.bookings === 1 ? "1 booking" : `${p.bookings} bookings`} · ${p.hours} h`);
+  if (p.openPlay > 0) parts.push(`Open play ${peso(p.openPlay)}`);
+  if (parts.length) return parts.join(" · ");
+  return p.earnings > 0 ? "Kept cancellation fees" : "No paid bookings";
 }
 
 /**

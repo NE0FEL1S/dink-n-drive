@@ -8,7 +8,7 @@ import { addDays, dayLabel, dayParts } from "@/lib/booking-time";
 
 export const MAX_DAILY_BARS = 62;
 
-export type DailyEarnings = { day: string; earnings: number; bookings: number; hours: number };
+export type DailyEarnings = { day: string; earnings: number; bookings: number; hours: number; open_play_fees: number };
 
 export type ChartPoint = {
   key: string;
@@ -19,6 +19,7 @@ export type ChartPoint = {
   earnings: number;
   bookings: number;
   hours: number;
+  openPlay: number;
 };
 
 export type ChartData = { unit: "day" | "week"; points: ChartPoint[]; max: number; total: number };
@@ -56,6 +57,7 @@ export function chartData(rows: DailyEarnings[]): ChartData {
         earnings: r.earnings,
         bookings: r.bookings,
         hours: r.hours,
+        openPlay: r.open_play_fees,
       };
     });
   } else {
@@ -63,17 +65,18 @@ export function chartData(rows: DailyEarnings[]): ChartData {
     const weeks = new Map<string, ChartPoint & { last: string }>();
     for (const r of rows) {
       const k = weekStart(r.day);
-      const w = weeks.get(k) ?? { key: k, axis: shortDay(k), title: "", earnings: 0, bookings: 0, hours: 0, last: r.day };
+      const w = weeks.get(k) ?? { key: k, axis: shortDay(k), title: "", earnings: 0, bookings: 0, hours: 0, openPlay: 0, last: r.day };
       w.earnings += r.earnings;
       w.bookings += r.bookings;
       w.hours += r.hours;
+      w.openPlay += r.open_play_fees;
       w.last = r.day;
       weeks.set(k, w);
     }
     // the first week may start before the range: label it from the range's first day
     points = [...weeks.values()].map((w, i) => {
       const from = i === 0 ? rows[0].day : w.key;
-      return { key: w.key, axis: shortDay(from), title: weekTitle(from, w.last), earnings: w.earnings, bookings: w.bookings, hours: w.hours };
+      return { key: w.key, axis: shortDay(from), title: weekTitle(from, w.last), earnings: w.earnings, bookings: w.bookings, hours: w.hours, openPlay: w.openPlay };
     });
   }
 

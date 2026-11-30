@@ -11,7 +11,18 @@ do $$
 declare
   a uuid := gen_random_uuid();
   b uuid := gen_random_uuid();
-  t0 timestamptz := date_trunc('day', now() at time zone 'Asia/Manila') at time zone 'Asia/Manila' + interval '20 days 10 hours'; -- 10:00 Manila, 20 days ahead
+  -- 10:00 Manila on an empty day 200+ days ahead (e2e runs and real bookings take nearer days;
+  -- a fixed day collided with them now and then)
+  t0 timestamptz := (
+    select (x::date + interval '10 hours')::timestamp at time zone 'Asia/Manila'
+    from generate_series((now() at time zone 'Asia/Manila')::date + 200, (now() at time zone 'Asia/Manila')::date + 360, interval '1 day') x
+    where not exists (
+      select 1 from public.bookings bk
+      where bk.status in ('pending_payment', 'pending_review', 'confirmed', 'cancel_requested', 'blocked')
+        and bk.start_at < ((x::date + 1)::timestamp at time zone 'Asia/Manila')
+        and bk.end_at > (x::date::timestamp at time zone 'Asia/Manila'))
+    limit 1
+  );
   cnt int;
   v text;
 begin

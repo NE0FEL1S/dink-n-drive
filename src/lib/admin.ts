@@ -11,18 +11,19 @@ import { createClient } from "@/lib/supabase/server";
 export const AWAITING_PAYMENT_REVIEW = "status.eq.pending_review,and(status.eq.cancel_requested,status_before_request.eq.pending_review)";
 
 /**
- * How many bookings have a GCash screenshot waiting for the owner (the Payments badge).
+ * How many GCash screenshots wait for the owner (the Payments badge): bookings and open-play sign-ups.
  * RLS lets only the owner see other people's bookings. Deduplicated per request.
  */
 export const getPendingReviewCount = cache(async (): Promise<number> => {
   const supabase = await createClient();
-  const { count, error } = await supabase
-    .from("bookings")
-    .select("id", { count: "exact", head: true })
-    .eq("kind", "customer")
-    .or(AWAITING_PAYMENT_REVIEW);
+  const [bookings, openPlay] = await Promise.all([
+    supabase.from("bookings").select("id", { count: "exact", head: true }).eq("kind", "customer").or(AWAITING_PAYMENT_REVIEW),
+    // open-play receipts wait in the same queue (Phase 8)
+    supabase.from("open_play_registrations").select("id", { count: "exact", head: true }).eq("status", "pending_review"),
+  ]);
+  const error = bookings.error ?? openPlay.error;
   if (error) throw new Error(`pending review count: ${error.message}`);
-  return count ?? 0;
+  return (bookings.count ?? 0) + (openPlay.count ?? 0);
 });
 
 /**

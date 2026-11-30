@@ -68,7 +68,7 @@ declare
   un uuid := gen_random_uuid();   -- no phone yet
   d  date := pg_temp.free_day(330);
   d2 date;
-  s1 uuid; s2 uuid; s3 uuid; s0 uuid;
+  s1 uuid; s2 uuid; s3 uuid; s0 uuid; s4 uuid; d3 date; sm record; e record; cu record;
   ga uuid; gb uuid; gc uuid; g0 uuid;
   r text; cnt int; v_status text; v_refund uuid;
   f record; g public.open_play_registrations; rf public.refunds; op public.open_plays;
@@ -353,6 +353,36 @@ begin
   perform pg_temp.as_anon();
   r := pg_temp.try('select * from public.my_open_play_registrations()');
   perform pg_temp.chk('anon can''t call it', r like 'permission denied%', r);
+
+  -- ---------------- earnings (Phase 8 part E) ----------------
+  perform pg_temp.as_admin();
+  d3 := pg_temp.free_day(300);
+  perform pg_temp.as_user(uo);
+  s4 := public.admin_create_open_play(pg_temp.at(d3, 18), 2, 'all', null, 120, null);
+  perform pg_temp.as_user(ua);
+  select registration_id into ga from public.register_open_play(s4);
+  perform pg_temp.as_user(ub);
+  select registration_id into gb from public.register_open_play(s4);
+  perform pg_temp.as_admin();
+  insert into storage.objects (bucket_id, name) values ('payment-proofs', ga::text || '/e.webp'), ('payment-proofs', gb::text || '/e.webp');
+  perform pg_temp.as_user(ua);
+  perform public.submit_registration_proof(ga, ga::text || '/e.webp');
+  perform pg_temp.as_user(ub);
+  perform public.submit_registration_proof(gb, gb::text || '/e.webp');
+  perform pg_temp.as_user(uo);
+  perform public.admin_approve_registration(ga);
+
+  select * into sm from public.admin_summary(d3, d3);
+  perform pg_temp.chk('summary: confirmed open-play fee counts (₱120, 1 player)', sm.open_play_fees = 120 and sm.open_play_players = 1, sm.open_play_fees::text);
+  perform pg_temp.chk('summary: total earnings include it', sm.total_earnings = 120 and sm.court_revenue = 0, sm.total_earnings::text);
+  perform pg_temp.chk('summary: Ben''s receipt is a payment to review (₱120)', sm.pending_review = 1 and sm.pending_review_amount = 120, sm.pending_review::text);
+  select * into e from public.admin_daily_earnings(d3, d3);
+  perform pg_temp.chk('chart: the day earns ₱120 from open play', e.earnings = 120 and e.open_play_fees = 120 and e.bookings = 0, e.earnings::text);
+  select * into sm from public.admin_summary(d, d);
+  perform pg_temp.chk('summary: the completed open-play refund (₱150) shows under refunds; a cancelled session earns ₱0',
+    sm.refunds = 150 and sm.open_play_fees = 0, sm.refunds::text);
+  select * into cu from public.admin_customers('+639990008001');
+  perform pg_temp.chk('customers: Ana''s open play counts in total spent', cu.total_spent = 120 and cu.open_plays = 1 and cu.bookings = 0, cu.total_spent::text);
 
   -- booking refunds still work (refunds now take either target)
   perform pg_temp.as_admin();
