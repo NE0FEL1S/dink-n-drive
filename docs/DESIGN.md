@@ -144,7 +144,7 @@ Follows the composition of reference image 2 (the bear breaking out of ice/glass
   - **Windscreen fence:** a branded fence along the far baseline (navy, an orange top stripe, "DINK N' DRIVE · LUYANG" repeated), with chain-link mesh above it.
   - **Snow details:** snow caps on the bench seats and backrests. On laptops only, soft snowbanks with sparkles fill the bottom corners; phones skip them to keep their clean look.
 - **Frosted ice slab (compact, so the scene shows around it):**
-  - **Size:** about 68% of the width on laptops (up to 1000 × 660 px). Full width on phones, between the top bar and the bottom call to action.
+  - **Size:** about 68% of the width on laptops (up to 1000 × 660 px). On phones (updated 2026-12-01) it's inset 8 px on each side, so a sliver of the floodlights and fence shows, and it **ends just under the ice break**: the paddle handle breaks out of the glass over the court, with at least 14 px clear above the bottom bar.
   - **Thicker frost:** a whiter base (about 35–55%), a 16 px blur, a fine noise grain, and a soft white glow along the inside edges.
   - **Edge:** a thin crisp 1.5 px rim, like the reference.
 - **Ice break (modeled on the bear reference):**
@@ -171,7 +171,7 @@ Follows the composition of reference image 2 (the bear breaking out of ice/glass
     - Results: 90 px gaps at 1366 (paddle about 78%), 1440 (about 94%), 1536 and 1920 px (full size). The chips are hidden at 1280 px and below.
     - Column chips are slightly compact (42 px tall, 13.5 px text) so they fit.
   - The paddle icon is drawn as solid shapes (face, handle and ball), because outlines at 16–18 px read as a search icon.
-- **Entrance moment:** on load the paddle smashes out with an overshoot, the cracks draw outward, the shards burst from the hole and the ball flies in. It runs once, takes about 1 s, and is skipped with `prefers-reduced-motion`.
+- **Entrance moment:** on load the paddle smashes out with an overshoot, the cracks draw outward, the shards burst from the hole and the ball flies in. It runs once, takes about 1 s, and is skipped with `prefers-reduced-motion`. It starts only when the paddle and ball images are decoded (at most 2.5 s wait; the paddle, ball and shards stay hidden until then), so on a slow phone connection it doesn't play out before the images show.
 - **Nav (moved out of the slab 2026-11-23):** a normal site header.
   - It's a **full-width frosted white bar pinned to the very top, edge to edge** (safe-area aware), and **its content runs edge to edge too**: logo at the far left, the account area at the far right.
   - The links sit in the middle with generous spacing (8 px gaps, 18 px side padding); the active link is an orange-gradient chip. The inner-page header uses the same wider spacing.
@@ -197,7 +197,7 @@ Follows the composition of reference image 2 (the bear breaking out of ice/glass
   - Paragraph: "Luyang's own pickleball court, open **8 AM to midnight**." (hours from `settings`).
   - **How it works row** (laptops only), under the paragraph: numbered steps **01 Pick your hours — 02 Pay with GCash — 03 Show up & play**, with small orange-gradient number circles (palette 1's numbered steps). It replaces the paragraph's old second sentence, so nothing is said twice. It's no wider than the paragraph.
   - **Vertical rhythm (laptops):** the headline block fills the room between the status row and the feature cards. Beyond 48 px outer gaps, up to 32 px more goes between each group (headline / paragraph / steps / button), so there's no big empty band above the headline or after **Book now**.
-  - Features row: at the bottom of the screen on phones (white text). On laptops it's **three small frosted cards on the slab's bottom edge** (16 px apart), each with an orange icon circle, a bold label and a short second line: "15-min slot hold / while you pay", "Pay with GCash / scan, then upload", "Paddles for ₱50 / per booking". The cards are no wider than the headline text. The headline block is centered between the status row and the cards, so the slab has no empty band at the bottom.
+  - Features row: on phones (updated 2026-12-01) **one frosted bar** at the bottom of the screen, like the status row on top: three equal cells split by hairlines, each an orange icon circle over a short 12.5 px bold label ("15-min hold", "Pay by GCash", "Paddles ₱50"). On laptops it's **three small frosted cards on the slab's bottom edge** (16 px apart), each with an orange icon circle, a bold label and a short second line: "15-min slot hold / while you pay", "Pay with GCash / scan, then upload", "Paddles for ₱50 / per booking". The cards are no wider than the headline text. The headline block is centered between the status row and the cards, so the slab has no empty band at the bottom.
   - One button, **"Book now →"**, directly under the paragraph. On phones the whole text block and the button are **centered**; on laptops they're left-aligned. "My bookings" lives only in the nav and menu, never as a second hero button.
   - Features: "15-min slot hold" · "Pay with GCash" · "Paddles for ₱50"
   - Hours, prices and hold minutes in the copy must come from `settings`.

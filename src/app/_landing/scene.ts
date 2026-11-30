@@ -732,8 +732,11 @@ export function mountLandingScene(root: HTMLElement, opts: SceneOptions): () => 
       const ctaH = cta.offsetHeight;
       place(cta, 0, H - ctaH - 8);
       const top = navB + 12,
-        bottom = H - ctaH - 36;
-      P = { x: 0, y: top, w: W, h: Math.max(320, bottom - top) };
+        bottom = H - ctaH - 36,
+        inset = 8; // a sliver of the scene (floodlights, fence) shows down both sides
+      // Height is provisional: once the paddle is sized (below), the slab ends just under the
+      // ice break, so the handle breaks out over the court instead of staying behind the glass.
+      P = { x: inset, y: top, w: W - inset * 2, h: Math.max(320, bottom - top) };
       place(info, P.x + 20, P.y + 18, P.w - 40);
       head.style.height = "";
       place(head, P.x + 20, P.y + 18 + info.offsetHeight, P.w - 40);
@@ -796,9 +799,15 @@ export function mountLandingScene(root: HTMLElement, opts: SceneOptions): () => 
     let ph: number, cx: number, cy: number;
     if (phone) {
       const free = P.y + P.h - hr.b;
-      ph = Math.min((free - 18) / (2 * K1 * RY), (free + 22) / (K1 * RY + (1 - HC.v)), P.w * 1.3);
+      ph = Math.min((free - 18) / (2 * K1 * RY), (free + 14) / (K1 * RY + (1 - HC.v)), P.w * 1.3); // handle tip ≥ 14px above the bottom bar
       cy = hr.b + 8 + K1 * RY * ph;
       cx = P.x + P.w * 0.6;
+      // trim the slab to the bottom of the break (+ room for its icy edge band)
+      const trimmed = cy + K1 * RY * ph + 22 - P.y;
+      if (trimmed < P.h) {
+        P = { ...P, h: trimmed };
+        place(panel, P.x, P.y, P.w, P.h);
+      }
     } else {
       const top = ir.b + 6,
         bottom = P.y + P.h - 10,
@@ -1141,9 +1150,9 @@ export function mountLandingScene(root: HTMLElement, opts: SceneOptions): () => 
   }
 
   /* ---------- go ---------- */
-  let introTimer = 0;
-  if (reduce) stage.classList.remove("l-intro");
-  else introTimer = window.setTimeout(() => stage.classList.remove("l-intro"), 1600);
+  let introTimer = 0,
+    waitTimer = 0,
+    introStarted = false;
 
   const redraw = () => {
     drawBG();
@@ -1157,6 +1166,23 @@ export function mountLandingScene(root: HTMLElement, opts: SceneOptions): () => 
   ro.observe(nav); // the account area streams in and can change the nav height
   ro.observe(info);
   let alive = true;
+
+  // Entrance (paddle smashes out, shards fly, ball comes in): it waits until the paddle and
+  // ball images are decoded, so on a slow phone connection it isn't over before they show.
+  const startIntro = () => {
+    if (!alive || introStarted) return;
+    introStarted = true;
+    window.clearTimeout(waitTimer);
+    stage.classList.remove("l-wait");
+    introTimer = window.setTimeout(() => stage.classList.remove("l-intro"), 1600);
+  };
+  if (reduce) stage.classList.remove("l-intro", "l-wait");
+  else {
+    const imgs = [pFront, ball].flatMap((el) => [...el.querySelectorAll("img")]);
+    waitTimer = window.setTimeout(startIntro, 2500); // never hold the page longer than this
+    Promise.all(imgs.map((img) => img.decode().catch(() => undefined))).then(startIntro);
+  }
+
   document.fonts?.ready.then(() => {
     if (alive) redraw();
   });
@@ -1180,6 +1206,7 @@ export function mountLandingScene(root: HTMLElement, opts: SceneOptions): () => 
     alive = false;
     ro.disconnect();
     window.clearTimeout(introTimer);
+    window.clearTimeout(waitTimer);
     cancelAnimationFrame(snowRAF);
     snowRAF = 0;
     document.removeEventListener("visibilitychange", onVisibility);
