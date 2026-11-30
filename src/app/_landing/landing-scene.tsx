@@ -47,7 +47,7 @@ export function LandingScene({ copy, account }: { copy: LandingCopy; account: Re
       <canvas data-l="bg" className="l-bg" aria-hidden="true" />
 
       <main className="l-scene">
-        <div data-l="stage" className="l-stage l-intro">
+        <div data-l="stage" className="l-stage l-intro l-wait">
           <svg data-l="shadow" className="l-panel-shadow" aria-hidden="true">
             <path data-l="shadow-path" fill="rgb(4 24 48 / 0.30)" fillRule="evenodd" />
           </svg>
@@ -173,7 +173,9 @@ export function LandingScene({ copy, account }: { copy: LandingCopy; account: Re
                   <path d="M12 9v4l2.5 1.5M9.5 2.5h5" />
                 </svg>
                 <span>
-                  <b>{copy.holdMinutes}-min slot hold</b>
+                  <b>
+                    {copy.holdMinutes}-min <span className="l-long">slot </span>hold
+                  </b>
                   <small>while you pay</small>
                 </span>
               </li>
@@ -183,14 +185,20 @@ export function LandingScene({ copy, account }: { copy: LandingCopy; account: Re
                   <path d="M10.5 18h3" />
                 </svg>
                 <span>
-                  <b>Pay with GCash</b>
+                  <b>
+                    Pay <span className="l-long">with</span>
+                    <span className="l-short">by</span> GCash
+                  </b>
                   <small>scan, then upload</small>
                 </span>
               </li>
               <li>
                 <PaddleIcon />
                 <span>
-                  <b>Paddles for {copy.paddleFeeText}</b>
+                  <b>
+                    Paddles <span className="l-long">for </span>
+                    {copy.paddleFeeText}
+                  </b>
                   <small>per booking</small>
                 </span>
               </li>
