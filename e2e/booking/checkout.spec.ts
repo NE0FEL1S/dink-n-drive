@@ -50,7 +50,7 @@ test.describe("checkout", () => {
     const cookie = (await context.cookies()).find((c) => c.name === "dnd_device");
     expect(cookie?.httpOnly).toBe(true);
 
-    await page.locator("#proof-file").filter({ visible: true }).setInputFiles({ name: "receipt.png", mimeType: "image/png", buffer: RECEIPT_PNG });
+    await page.locator("[data-proof-file]").filter({ visible: true }).setInputFiles({ name: "receipt.png", mimeType: "image/png", buffer: RECEIPT_PNG });
     await button(page, "Send payment proof").click();
 
     // step 4: done

@@ -9,8 +9,12 @@ import { ButtonLink } from "@/components/ui/button";
 import { getProfile, isProfileComplete } from "@/lib/auth";
 import { dayLabel, nowMs, rangeLabel } from "@/lib/booking-time";
 import { initials, peso } from "@/lib/format";
+import { gcashQr, type GcashQr } from "@/lib/gcash";
+import { LEVEL_LABELS } from "@/lib/open-play";
 import { fetchOpenPlay, fetchOpenPlayPlayers, type PublicSession } from "@/lib/open-play-feed";
+import { getPublicSettings } from "@/lib/settings";
 import { LevelChip, SpotsMeter } from "../session-bits";
+import { CancelSpotButton, JoinButton, PayNowButton } from "../join-sheet";
 import { ShareButton } from "../share-button";
 
 export const metadata: Metadata = { title: "Open play" };
@@ -39,7 +43,7 @@ async function SessionData({ params }: { params: Params }) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const now = nowMs();
-  const [session, players, profile] = await Promise.all([fetchOpenPlay(id, now), fetchOpenPlayPlayers(id), getProfile()]);
+  const [session, players, profile, settings] = await Promise.all([fetchOpenPlay(id, now), fetchOpenPlayPlayers(id), getProfile(), getPublicSettings()]);
   if (session === null) notFound();
   if (session === "error") {
     return (
@@ -75,7 +79,7 @@ async function SessionData({ params }: { params: Params }) {
             {session.note}
           </p>
         )}
-        <JoinArea session={session} viewer={viewer} now={now} />
+        <JoinArea session={session} viewer={viewer} now={now} pay={{ qr: gcashQr(settings.gcash_qr_path), holdMinutes: settings.hold_minutes }} />
         <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
           <Link href="/open-play" className="-ml-3 inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-glacier-700 hover:bg-glacier-50">
             <ArrowLeft className="size-4" aria-hidden="true" /> All sessions
@@ -115,8 +119,19 @@ async function SessionData({ params }: { params: Params }) {
 }
 
 /** What the viewer can do here: their own spot, a way in, or why joining is closed. */
-function JoinArea({ session: s, viewer, now }: { session: PublicSession; viewer: "guest" | "incomplete" | "member"; now: number }) {
+function JoinArea({
+  session: s,
+  viewer,
+  now,
+  pay,
+}: {
+  session: PublicSession;
+  viewer: "guest" | "incomplete" | "member";
+  now: number;
+  pay: { qr: GcashQr | null; holdMinutes: number };
+}) {
   const back = encodeURIComponent(`/open-play/${s.id}`);
+  const summary = `${dayLabel(s.day)} · ${rangeLabel(s.startHour, s.endHour)} · ${LEVEL_LABELS[s.level]}`;
   const box = "flex items-start gap-3 rounded-[12px] px-4 py-3 text-[15px] leading-6";
 
   if (s.cancelled) {
@@ -156,12 +171,16 @@ function JoinArea({ session: s, viewer, now }: { session: PublicSession; viewer:
   }
   if (s.mine?.status === "pending_payment" && s.mine.holdExpiresAt && Date.parse(s.mine.holdExpiresAt) > now) {
     return (
-      <p className={`${box} bg-warning-bg text-warning`}>
-        <Clock3 className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-        <span>
-          Your spot is held until <b className="font-bold">{manilaClock(s.mine.holdExpiresAt)}</b>. Pay by GCash and send the screenshot to keep it.
-        </span>
-      </p>
+      <div className="grid gap-3">
+        <p className={`${box} bg-warning-bg text-warning`}>
+          <Clock3 className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+          <span>
+            Your spot is held until <b className="font-bold">{manilaClock(s.mine.holdExpiresAt)}</b>. Pay by GCash and send the screenshot to keep it.
+          </span>
+        </p>
+        <PayNowButton spot={{ id: s.mine.id, fee: s.fee, holdExpiresAt: s.mine.holdExpiresAt, serverNow: now }} summary={summary} {...pay} />
+        <CancelSpotButton registrationId={s.mine.id} />
+      </div>
     );
   }
 
@@ -199,13 +218,10 @@ function JoinArea({ session: s, viewer, now }: { session: PublicSession; viewer:
       </div>
     );
   }
-  // Members: joining and paying arrive in Phase 8 part D.
   return (
     <div className="grid gap-2">
-      <span aria-disabled="true" className="flex min-h-14 items-center justify-center rounded-full bg-ice-100 text-[17px] font-bold text-slate-500 tabular-nums">
-        Join · {peso(s.fee)}
-      </span>
-      <p className="text-center text-sm text-slate-500">Joining opens soon.</p>
+      <JoinButton openPlayId={s.id} fee={s.fee} summary={summary} {...pay} />
+      <p className="text-center text-sm text-slate-500">Pay by GCash right after; your spot is held for {pay.holdMinutes} minutes.</p>
     </div>
   );
 }

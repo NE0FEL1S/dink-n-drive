@@ -338,6 +338,22 @@ begin
   select count(*) into cnt from storage.objects where bucket_id = 'refund-proofs' and name = ga::text || '/sent.webp';
   perform pg_temp.chk('Ben can''t', cnt = 0, cnt::text);
 
+  -- My bookings: a player's own registrations with their sessions (Phase 8 part D)
+  perform pg_temp.as_user(ua);
+  select count(*) into cnt from public.my_open_play_registrations();
+  perform pg_temp.chk('Ana sees her own registrations (s2 + s0)', cnt = 2, cnt::text);
+  select count(*) into cnt from public.my_open_play_registrations() where id = ga and session_status = 'cancelled'
+    and refund_status = 'completed' and refund_amount = 150 and has_refund_proof;
+  perform pg_temp.chk('…with the cancelled session and its completed refund', cnt = 1, cnt::text);
+  perform pg_temp.as_user(uc);
+  select count(*) into cnt from public.my_open_play_registrations() where status = 'expired';
+  perform pg_temp.chk('Cy''s run-out hold shows as expired', cnt = 1, cnt::text);
+  select count(*) into cnt from public.my_open_play_registrations() where id = ga;
+  perform pg_temp.chk('…and he never sees Ana''s', cnt = 0, cnt::text);
+  perform pg_temp.as_anon();
+  r := pg_temp.try('select * from public.my_open_play_registrations()');
+  perform pg_temp.chk('anon can''t call it', r like 'permission denied%', r);
+
   -- booking refunds still work (refunds now take either target)
   perform pg_temp.as_admin();
   r := pg_temp.try(format('insert into public.refunds (booking_id, registration_id, cancel_fee, refund_amount) values (null, null, 0, 0)'));
