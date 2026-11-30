@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { slotStartIso } from "../../src/lib/booking-time";
 import { admin, type TestUser } from "./admin";
-import { REF_ALPHABET } from "./booking";
+import { RECEIPT_PNG, REF_ALPHABET } from "./booking";
 
 type Status = "pending_payment" | "pending_review" | "confirmed";
 
@@ -52,5 +52,12 @@ export async function insertTestRegistration(player: TestUser, openPlayId: strin
     .select("id, ref_code")
     .single();
   if (error) throw new Error(`insertTestRegistration: ${error.message}`);
+  if (status === "pending_review") {
+    // a receipt in payment-proofs, like submit_registration_proof leaves it (cleanup removes the folder)
+    const path = `${data.id}/receipt.png`;
+    const up = await admin().storage.from("payment-proofs").upload(path, RECEIPT_PNG, { contentType: "image/png" });
+    if (up.error) throw new Error(`insertTestRegistration receipt: ${up.error.message}`);
+    await admin().from("open_play_registrations").update({ payment_proof_path: path }).eq("id", data.id).throwOnError();
+  }
   return { id: data.id, ref: data.ref_code };
 }

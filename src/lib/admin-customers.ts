@@ -45,7 +45,10 @@ export type CustomerRow = {
   bookings: number;
   guestBookings: number;
   hours: number;
+  /** Includes confirmed open-play fees (Phase 8). */
   totalSpent: number;
+  /** Confirmed open-play sign-ups. */
+  openPlays: number;
   lastVisit: string | null;
   nextVisit: string | null;
 };
@@ -84,6 +87,7 @@ export async function loadCustomers(
       guestBookings: r.guest_bookings,
       hours: r.hours,
       totalSpent: r.total_spent,
+      openPlays: r.open_plays,
       lastVisit: r.last_visit,
       nextVisit: r.next_visit,
     };

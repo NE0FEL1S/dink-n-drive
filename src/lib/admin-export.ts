@@ -152,6 +152,8 @@ export async function buildXlsx(rows: AdminBookingRow[], summary: Summary, meta:
     ["Total earnings", summary.total_earnings, PESO],
     ["Court revenue", summary.court_revenue, PESO],
     ["Paddle revenue", summary.paddle_revenue, PESO],
+    ["Open play fees", summary.open_play_fees, PESO],
+    ["Open play players (confirmed)", summary.open_play_players],
     ["Cancellation fees (kept)", summary.cancel_fees, PESO],
     ["Refunds (sent back)", summary.refunds, PESO],
     ["Bookings (confirmed)", summary.bookings],
@@ -214,12 +216,13 @@ export function buildPdf(rows: AdminBookingRow[], summary: Summary, meta: Export
     startY: 33,
     margin: { left: margin, right: margin },
     theme: "grid",
-    head: [["Total earnings", "Court revenue", "Paddle revenue", "Cancellation fees", "Refunds", "Bookings", "Hours booked", "Pending review"]],
+    head: [["Total earnings", "Court revenue", "Paddle revenue", "Open play fees", "Cancellation fees", "Refunds", "Bookings", "Hours booked", "Pending review"]],
     body: [
       [
         php(summary.total_earnings),
         php(summary.court_revenue),
         php(summary.paddle_revenue),
+        php(summary.open_play_fees),
         php(summary.cancel_fees),
         php(summary.refunds),
         String(summary.bookings),

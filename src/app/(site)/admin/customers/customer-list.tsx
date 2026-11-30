@@ -107,6 +107,11 @@ export function CustomerList({ rows }: { rows: CustomerRow[] }) {
                     </>
                   )}
                 </p>
+                {r.openPlays > 0 && (
+                  <p className="text-slate-500">
+                    Spent includes {r.openPlays === 1 ? "1 open play" : `${r.openPlays} open plays`}.
+                  </p>
+                )}
                 <OtherAccounts row={r} />
               </div>
 
@@ -154,7 +159,10 @@ export function CustomerList({ rows }: { rows: CustomerRow[] }) {
                 <td className="px-4 py-3 whitespace-nowrap">
                   {r.phone ? <PhoneLink phone={r.phone} className="font-semibold" /> : <span className="text-slate-500">No phone on file</span>}
                 </td>
-                <td className="px-4 py-3 text-right font-semibold text-navy-900 tabular-nums">{r.bookings}</td>
+                <td className="px-4 py-3 text-right font-semibold text-navy-900 tabular-nums">
+                  {r.bookings}
+                  {r.openPlays > 0 && <span className="block text-xs font-medium text-slate-500">+{r.openPlays} open play</span>}
+                </td>
                 <td className="px-4 py-3 text-right tabular-nums">{hoursText(r.hours)}</td>
                 <td className="px-4 py-3 text-right text-[15px] font-bold text-navy-900 tabular-nums">{peso(r.totalSpent)}</td>
                 <td className="px-4 py-3 whitespace-nowrap">
