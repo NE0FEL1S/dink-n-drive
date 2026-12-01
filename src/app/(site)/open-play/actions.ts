@@ -64,10 +64,9 @@ export async function joinOpenPlay(openPlayId: string): Promise<Joined | { ok: f
   if (!idSchema.safeParse(openPlayId).success) return { ok: false, error: messageFor("not_found") };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("register_open_play", { p_open_play_id: openPlayId }).single();
-  if (error) {
-    refresh(); // spots, "full" or "already in" may have changed
-    return { ok: false, error: rpcMessage("register_open_play", error), code: error.message };
-  }
+  if (error) return { ok: false, error: rpcMessage("register_open_play", error), code: error.message };
+  // No refresh here: it would re-render the session page and close the Join sheet mid-payment.
+  // The sheet refreshes the page when it closes; the landing teaser catches up within a minute.
   return {
     ok: true,
     registration: { id: data.registration_id, ref: data.ref_code, fee: data.fee, holdExpiresAt: data.hold_expires_at },

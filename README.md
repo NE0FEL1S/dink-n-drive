@@ -8,8 +8,9 @@ Booking site for a single pickleball court in Luyang, Cebu (Philippines): hourly
 
 - **Book the court** without an account: pick a day, tap a start hour and extend over free hours, rent paddles, then pay by scanning the court's GCash QR and uploading the receipt. Unpaid holds expire after 15 minutes.
 - **My bookings:** upcoming and past games, cancel unpaid bookings, request a refund for paid ones (with the owner's cancellation fee and cutoff). Guests see the bookings made in their browser; accounts see theirs on any device.
+- **Open play:** the owner posts sessions (skill level, fee, an optional player limit); players join, pay the fee by GCash and see who's going. Cancelling a session refunds everyone in full.
 - **Community and feedback:** photo posts, reactions and comments; feedback with status (Open / In progress / Resolved), public owner replies and an anonymous option.
-- **Admin:** payment review queue, bookings table with filters and Excel/PDF exports, earnings summary and chart, block hours, cancellation and refund workflow, customers grouped by phone number with an owner-assisted password reset, feedback inbox, moderation, and every price and rule in Settings.
+- **Admin:** payment review queue, bookings table with filters and Excel/PDF exports, earnings summary and chart, block hours, cancellation and refund workflow, customers grouped by phone number with an owner-assisted password reset, feedback inbox, open-play sessions, a searchable refund history with GCash screenshots, moderation, and every price and rule in Settings.
 
 ## Stack
 

@@ -1,13 +1,14 @@
 import { Suspense } from "react";
 import { AccountArea } from "@/components/account-area";
 import { hourLabel, hourWords, peso } from "@/lib/format";
+import { getNextOpenPlay } from "@/lib/open-play-teaser";
 import { getPublicSettings } from "@/lib/settings";
 import { LandingScene, type LandingCopy } from "./_landing/landing-scene";
 import "./landing.css";
 
 // Landing page: one screen, no scrolling (DESIGN.md §5). Prices and hours come from `settings`.
 export default async function Home() {
-  const s = await getPublicSettings();
+  const [s, teaser] = await Promise.all([getPublicSettings(), getNextOpenPlay()]);
 
   const copy: LandingCopy = {
     openHour: s.open_hour,
@@ -25,6 +26,7 @@ export default async function Home() {
   return (
     <LandingScene
       copy={copy}
+      teaser={teaser}
       account={
         <Suspense fallback={<div className="h-[42px] w-[84px] rounded-[12px] bg-white/50" />}>
           <AccountArea loginClassName="l-login" />
