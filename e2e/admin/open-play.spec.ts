@@ -107,6 +107,7 @@ test.describe("Admin open play", () => {
     expect(count).toBe(0);
 
     await page.goto("/admin/open-play?view=past");
-    await expect(card(page, day, 14, 16)).toContainText("Cancelled");
+    // (a cancelled session frees its day, so another run's leftover may share date and time)
+    await expect(card(page, day, 14, 16).filter({ hasText: "Cancelled" }).first()).toBeVisible();
   });
 });

@@ -73,4 +73,4 @@ Email sending of any kind, forgot/change password, booking emails, online paymen
 - [x] 5. Community feed: posts, photos, reactions, comments, moderation
 - [x] 6. Public feedback: reuse community components + status, replies, anonymous option
 - [x] 7. Customers tab + owner-assisted reset, earnings chart, mobile polish, testing, Vercel deploy
-- [ ] 8. Open Play: sessions, registration + GCash payment, player list, admin tab, payments/refunds/earnings, landing teaser (spec §13)
+- [x] 8. Open Play: sessions, registration + GCash payment, player list, admin tab, payments/refunds/earnings, landing teaser (spec §13)
