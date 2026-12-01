@@ -7,27 +7,32 @@ import { one } from "@/lib/admin-period";
 import { sentLabel } from "@/lib/admin-time";
 import { requireOwner } from "@/lib/auth";
 import { manilaDay, nowMs } from "@/lib/booking-time";
-import { manilaHour } from "@/lib/format";
+import { manilaDateTime, manilaHour } from "@/lib/format";
+import { LEVEL_LABELS, sessionTime } from "@/lib/open-play";
 import { toLocalPhMobile } from "@/lib/phone";
 import { createClient } from "@/lib/supabase/server";
-import { RefundList, type RefundItem, type RefundView } from "./refund-list";
+import { RefundList, RefundSearch, type RefundItem, type RefundView } from "./refund-list";
 
 export const metadata: Metadata = { title: "Refunds · Admin" };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-/** How many decided refunds History shows. */
-const HISTORY_LIMIT = 30;
+/** Refunded: cards per page, and how far back the search looks. */
+const DONE_PAGE = 20;
+const DONE_LOOKBACK = 2000;
+/** Declined requests listed under Requests. */
+const DECLINED_LIMIT = 20;
 
 const VIEWS: { key: RefundView; label: string }[] = [
   { key: "requests", label: "Requests" },
-  { key: "send", label: "To send" },
-  { key: "history", label: "History" },
+  { key: "send", label: "To refund" },
+  { key: "done", label: "Refunded" },
 ];
 
 /**
- * Refunds (SPEC §4, §6): customers' cancellation requests to approve or decline, approved
- * refunds to send by GCash (then upload the screenshot and mark refunded), and history.
+ * Refunds (SPEC §4, §6, §13): cancellation requests to decide, refunds to send by GCash
+ * (then attach the screenshot), and every refund already sent — searchable, with its
+ * screenshot, to show a customer who says they weren't paid. Booking and open-play refunds.
  */
 export default function AdminRefundsPage({ searchParams }: { searchParams: SearchParams }) {
   return (
@@ -40,8 +45,9 @@ export default function AdminRefundsPage({ searchParams }: { searchParams: Searc
   );
 }
 
-const SELECT = `id, booking_id, status, requested_at, cancel_fee, refund_amount, gcash_name, gcash_number, decline_reason, decided_at, completed_at, refund_proof_path,
-  booking:bookings!refunds_booking_id_fkey(ref_code, user_id, contact_name, contact_email, contact_phone, start_at, hours, paddle_rented, total, status, status_before_request, cancelled_by)`;
+const SELECT = `id, booking_id, registration_id, status, requested_at, cancel_fee, refund_amount, gcash_name, gcash_number, decline_reason, decided_at, completed_at, refund_proof_path,
+  booking:bookings!refunds_booking_id_fkey(ref_code, user_id, contact_name, contact_email, contact_phone, start_at, hours, paddle_rented, total, status, status_before_request, cancelled_by),
+  registration:open_play_registrations!refunds_registration_id_fkey(ref_code, player_name, contact_email, contact_phone, fee, session:open_plays!open_play_registrations_open_play_id_fkey(start_at, hours, level))`;
 
 async function RefundsData({ searchParams }: { searchParams: SearchParams }) {
   await requireOwner();
@@ -50,21 +56,16 @@ async function RefundsData({ searchParams }: { searchParams: SearchParams }) {
   const now = nowMs();
   const supabase = await createClient();
 
-  const [requests, toSend, history] = await Promise.all([
-    // booking refunds only for now; open-play refunds join this page in Phase 8 part E
-    supabase.from("refunds").select(SELECT).not("booking_id", "is", null).eq("status", "requested").order("requested_at", { ascending: true }),
-    supabase.from("refunds").select(SELECT).not("booking_id", "is", null).eq("status", "approved").order("decided_at", { ascending: true }),
-    supabase
-      .from("refunds")
-      .select(SELECT)
-      .not("booking_id", "is", null)
-      .in("status", ["completed", "declined"])
-      .order("updated_at", { ascending: false })
-      .limit(HISTORY_LIMIT),
+  const [requests, toSend, declined, done] = await Promise.all([
+    supabase.from("refunds").select(SELECT).eq("status", "requested").order("requested_at", { ascending: true }),
+    supabase.from("refunds").select(SELECT).eq("status", "approved").order("decided_at", { ascending: true }),
+    supabase.from("refunds").select(SELECT).eq("status", "declined").order("decided_at", { ascending: false }).limit(DECLINED_LIMIT),
+    supabase.from("refunds").select(SELECT).eq("status", "completed").order("completed_at", { ascending: false }).limit(DONE_LOOKBACK),
   ]);
 
-  if (requests.error || toSend.error || history.error) {
-    console.error("[admin] refunds load failed:", requests.error?.message ?? toSend.error?.message ?? history.error?.message);
+  const error = requests.error ?? toSend.error ?? declined.error ?? done.error;
+  if (error) {
+    console.error("[admin] refunds load failed:", error.message);
     return (
       <p role="alert" className="rounded-[var(--radius-card)] bg-danger-bg px-4 py-3 text-[15px] font-medium text-danger">
         We couldn&apos;t load the refunds. Please refresh the page.
@@ -72,33 +73,29 @@ async function RefundsData({ searchParams }: { searchParams: SearchParams }) {
     );
   }
 
-  const asked = one(sp.view);
-  const view: RefundView =
-    asked === "requests" || asked === "send" || asked === "history"
-      ? asked
-      : requests.data.length === 0 && toSend.data.length > 0
-        ? "send"
-        : "requests";
-  const counts: Record<RefundView, number | null> = { requests: requests.data.length, send: toSend.data.length, history: null };
-  const rows = view === "requests" ? requests.data : view === "send" ? toSend.data : history.data;
-
-  // Refund screenshots are in a private bucket: one-hour signed links with the owner's session.
-  const proofUrls = new Map<string, string>();
-  const paths = rows.map((r) => r.refund_proof_path).filter((p): p is string => !!p);
-  if (paths.length) {
-    const { data: signed } = await supabase.storage.from("refund-proofs").createSignedUrls(paths, 60 * 60);
-    for (const s of signed ?? []) if (s.path && s.signedUrl) proofUrls.set(s.path, s.signedUrl);
-  }
-
-  const items: RefundItem[] = rows.flatMap((r) => {
+  type Row = NonNullable<typeof requests.data>[number];
+  const toItem = (r: Row): RefundItem | null => {
+    const base = {
+      id: r.id,
+      status: r.status,
+      fee: r.cancel_fee,
+      refund: r.refund_amount,
+      gcashName: r.gcash_name ?? "",
+      gcashNumber: toLocalPhMobile(r.gcash_number),
+      requested: sentLabel(Date.parse(r.requested_at), now),
+      decided: r.decided_at ? sentLabel(Date.parse(r.decided_at), now) : null,
+      completed: r.completed_at ? manilaDateTime(r.completed_at) : null,
+      declineReason: r.decline_reason,
+      proofPath: r.refund_proof_path,
+      proofUrl: null,
+    };
     const b = r.booking;
-    if (!b || !r.booking_id) return [];
-    const start = Date.parse(b.start_at);
-    const startHour = manilaHour(new Date(start));
-    return [
-      {
-        id: r.id,
-        bookingId: r.booking_id,
+    if (b && r.booking_id) {
+      const start = Date.parse(b.start_at);
+      const startHour = manilaHour(new Date(start));
+      return {
+        ...base,
+        kind: "booking",
         ref: b.ref_code,
         day: manilaDay(start),
         startHour,
@@ -112,23 +109,74 @@ async function RefundsData({ searchParams }: { searchParams: SearchParams }) {
         isGuest: b.user_id === null,
         cancelledBy: b.status === "cancelled" ? b.cancelled_by : null,
         paymentChecked: !(b.status === "cancel_requested" && b.status_before_request === "pending_review"),
-        status: r.status,
-        fee: r.cancel_fee,
-        refund: r.refund_amount,
-        gcashName: r.gcash_name ?? "",
-        gcashNumber: toLocalPhMobile(r.gcash_number),
-        requested: sentLabel(Date.parse(r.requested_at), now),
-        decided: r.decided_at ? sentLabel(Date.parse(r.decided_at), now) : null,
-        completed: r.completed_at ? sentLabel(Date.parse(r.completed_at), now) : null,
-        declineReason: r.decline_reason,
-        proofUrl: r.refund_proof_path ? (proofUrls.get(r.refund_proof_path) ?? null) : null,
-      },
-    ];
-  });
+      };
+    }
+    const g = r.registration;
+    if (g?.session && r.registration_id) {
+      const t = sessionTime(g.session.start_at, g.session.hours);
+      return {
+        ...base,
+        kind: "open_play",
+        ref: g.ref_code,
+        ...t,
+        hours: g.session.hours,
+        paddles: false,
+        total: g.fee,
+        name: g.player_name,
+        email: g.contact_email ?? "",
+        phone: toLocalPhMobile(g.contact_phone),
+        isGuest: false,
+        cancelledBy: "owner",
+        paymentChecked: true,
+        levelLabel: LEVEL_LABELS[g.session.level],
+      };
+    }
+    return null;
+  };
+  const map = (rows: Row[] | null) => (rows ?? []).map(toItem).filter((i): i is RefundItem => i !== null);
+
+  const asked = one(sp.view);
+  const requestItems = map(requests.data);
+  const sendItems = map(toSend.data);
+  const view: RefundView =
+    asked === "requests" || asked === "send" || asked === "done"
+      ? asked
+      : asked === "history"
+        ? "done" // the Phase 4 name
+        : requestItems.length === 0 && sendItems.length > 0
+          ? "send"
+          : "requests";
+
+  // Refunded: search across every completed refund, then one page
+  const q = (one(sp.q) ?? "").trim().replace(/\s+/g, " ").slice(0, 60);
+  const allDone = map(done.data);
+  const matches = q ? allDone.filter((i) => matchesSearch(i, q)) : allDone;
+  const pages = Math.max(1, Math.ceil(matches.length / DONE_PAGE));
+  const page = Math.min(pages, Math.max(1, Number.parseInt(one(sp.page) ?? "1", 10) || 1));
+  const doneItems = matches.slice((page - 1) * DONE_PAGE, page * DONE_PAGE);
+
+  const items = view === "requests" ? requestItems : view === "send" ? sendItems : doneItems;
+  const declinedItems = view === "requests" ? map(declined.data) : [];
+
+  // Refund screenshots are in a private bucket: one-hour signed links with the owner's session.
+  const paths = [...items, ...declinedItems].map((i) => i.proofPath).filter((p): p is string => !!p);
+  if (paths.length) {
+    const { data: signed } = await supabase.storage.from("refund-proofs").createSignedUrls(paths, 60 * 60);
+    const urls = new Map((signed ?? []).filter((s) => s.path && s.signedUrl).map((s) => [s.path!, s.signedUrl]));
+    for (const i of items) i.proofUrl = i.proofPath ? (urls.get(i.proofPath) ?? null) : null;
+  }
+
+  const counts: Record<RefundView, number> = { requests: requestItems.length, send: sendItems.length, done: allDone.length };
+  const pageHref = (n: number) => {
+    const params = new URLSearchParams({ view: "done" });
+    if (q) params.set("q", q);
+    if (n > 1) params.set("page", String(n));
+    return `/admin/refunds?${params}`;
+  };
 
   return (
-    <div className="grid gap-4">
-      <nav aria-label="Refunds" className="grid grid-cols-3 gap-1 rounded-full bg-white p-1 shadow-[var(--shadow-soft)] sm:w-fit sm:min-w-[420px]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+      <nav aria-label="Refunds" className="grid grid-cols-3 gap-1 rounded-full bg-white p-1 shadow-[var(--shadow-soft)] sm:w-fit sm:min-w-[440px]">
         {VIEWS.map((v) => {
           const active = v.key === view;
           const n = counts[v.key];
@@ -143,21 +191,61 @@ async function RefundsData({ searchParams }: { searchParams: SearchParams }) {
               }
             >
               {v.label}
-              {n !== null && n > 0 && <span className="tabular-nums">({n})</span>}
+              {v.key !== "done" && n > 0 && <span className="tabular-nums">({n})</span>}
             </Link>
           );
         })}
       </nav>
-      {/* keyed by view: a refund hidden after "Approve" must show again under To send */}
-      <RefundList key={view} view={view} items={items} historyLimit={HISTORY_LIMIT} />
+
+      {view === "done" && <RefundSearch q={q} total={matches.length} all={allDone.length} />}
+
+      {/* keyed by view: a refund hidden after "Approve" must show again under To refund */}
+      <RefundList key={`${view}-${q}-${page}`} view={view} items={items} declined={declinedItems} searched={!!q} />
+
+      {view === "done" && pages > 1 && (
+        <nav aria-label="Pages" className="flex items-center justify-between gap-3">
+          <PageLink href={page > 1 ? pageHref(page - 1) : null}>← Newer</PageLink>
+          <span className="text-sm font-medium text-slate-500 tabular-nums">
+            Page {page} of {pages}
+          </span>
+          <PageLink href={page < pages ? pageHref(page + 1) : null}>Older →</PageLink>
+        </nav>
+      )}
     </div>
+  );
+}
+
+/** Name, GCash name, email, reference, or a phone/GCash number typed as 0917… or +63917… */
+function matchesSearch(i: RefundItem, q: string): boolean {
+  const text = q.toLowerCase();
+  const hay = [i.name, i.gcashName, i.email, i.ref].join(" ").toLowerCase();
+  if (hay.includes(text)) return true;
+  let digits = text.replace(/\D/g, "");
+  if (digits.startsWith("63")) digits = `0${digits.slice(2)}`;
+  if (digits.length < 3) return false;
+  return [i.phone, i.gcashNumber].some((p) => p.replace(/\D/g, "").includes(digits));
+}
+
+function PageLink({ href, children }: { href: string | null; children: React.ReactNode }) {
+  const cls = "flex min-h-12 min-w-28 items-center justify-center rounded-full border border-line bg-white px-4 text-[15px] font-semibold";
+  if (!href) {
+    return (
+      <span aria-disabled="true" className={`${cls} text-slate-300`}>
+        {children}
+      </span>
+    );
+  }
+  return (
+    <Link href={href} className={`${cls} text-navy-900 hover:bg-ice-50 active:bg-ice-100`}>
+      {children}
+    </Link>
   );
 }
 
 function RefundsSkeleton() {
   return (
     <div className="grid gap-4" aria-busy="true" aria-label="Loading refunds">
-      <div className="h-[52px] animate-pulse rounded-full bg-white/70 sm:w-[420px]" />
+      <div className="h-[52px] animate-pulse rounded-full bg-white/70 sm:w-[440px]" />
       {Array.from({ length: 2 }, (_, i) => (
         <div key={i} className="h-72 animate-pulse rounded-[var(--radius-card)] bg-white/70" />
       ))}

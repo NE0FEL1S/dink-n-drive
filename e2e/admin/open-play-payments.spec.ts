@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { dayLabel } from "../../src/lib/booking-time";
 import { admin, createTestOwner, createTestUser } from "../support/admin";
-import { freeAdminDay } from "../support/booking";
+import { freeAdminDay, RECEIPT_PNG } from "../support/booking";
 import { insertTestOpenPlay, insertTestRegistration } from "../support/open-play";
 import { signIn } from "../support/ui";
 
@@ -72,5 +72,40 @@ test.describe("Open play payments and earnings", () => {
     await expect(card).toContainText("1 confirmed player");
     // the day's total: the test day's claim booking (₱250, 1 h) + ₱150 open play
     await expect(page.getByTestId("stat-total-earnings").filter({ visible: true })).toContainText("₱400");
+  });
+
+  test("an open-play refund is sent from To refund and found in Refunded", async ({ page }, testInfo) => {
+    const [owner, ana] = await Promise.all([createTestOwner("opp-owner"), createTestUser("opp ana")]);
+    const day = await freeAdminDay(testInfo.project.name, "opp-refund");
+    const s = await insertTestOpenPlay(owner, { day, hour: 16, hours: 2, fee: 150 });
+    const reg = await insertTestRegistration(ana, s.id, { status: "confirmed", fee: 150 });
+    await admin().from("open_play_registrations").update({ status: "cancelled", cancelled_by: "owner", cancelled_at: new Date().toISOString() }).eq("id", reg.id).throwOnError();
+    await admin().from("open_plays").update({ status: "cancelled", cancelled_at: new Date().toISOString(), block_id: null }).eq("id", s.id).throwOnError();
+    await admin().from("bookings").delete().eq("id", s.blockId).throwOnError();
+    await admin()
+      .from("refunds")
+      .insert({ registration_id: reg.id, cancel_fee: 0, refund_amount: 150, gcash_name: "Ana Cruz", gcash_number: `+63${ana.phone!.slice(1)}`, status: "approved", decided_at: new Date().toISOString() })
+      .throwOnError();
+
+    await signIn(page, owner, "/admin/refunds?view=send");
+    const card = page.getByRole("article", { name: `Refund ${reg.ref}` }).filter({ visible: true });
+    await expect(card).toContainText(`Open play · ${dayLabel(day)}`);
+    await expect(card).toContainText("You cancelled the session");
+    await expect(card).toContainText("Full refund: you cancelled this open play.");
+    await expect(card).toContainText("₱150");
+    await card.locator('input[type="file"]').setInputFiles({ name: "refund.png", mimeType: "image/png", buffer: RECEIPT_PNG });
+    await card.getByRole("button", { name: "Mark refunded" }).click();
+    await expect(page.getByText(`${reg.ref} marked refunded.`).filter({ visible: true })).toBeVisible({ timeout: 20_000 });
+
+    const { data } = await admin().from("refunds").select("status, refund_proof_path, gcash_number").eq("registration_id", reg.id).single();
+    expect(data).toMatchObject({ status: "completed", gcash_number: null });
+    expect(data!.refund_proof_path).toMatch(new RegExp(`^${reg.id}/refund-`));
+
+    // Refunded: search by the player's mobile number, as a customer would give it
+    await page.goto(`/admin/refunds?view=done&q=${ana.phone}`);
+    const done = page.getByRole("article", { name: `Refund ${reg.ref}` }).filter({ visible: true });
+    await expect(done).toContainText("₱150 to Ana Cruz");
+    await expect(done).toContainText("You cancelled the open play: full refund.");
+    await expect(done.getByRole("button", { name: `Show the refund screenshot for ${reg.ref}` })).toBeVisible();
   });
 });
