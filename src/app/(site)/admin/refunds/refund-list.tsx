@@ -1,8 +1,9 @@
 "use client";
 
+import Form from "next/form";
 import Link from "next/link";
-import { useCallback, useEffect, useState, useTransition, type ReactNode } from "react";
-import { Check, CheckCircle2, Copy, ExternalLink, ImageUp, Phone } from "lucide-react";
+import { useCallback, useEffect, useId, useState, useTransition, type ReactNode } from "react";
+import { Check, CheckCircle2, Copy, ExternalLink, ImageOff, ImageUp, Phone, Search } from "lucide-react";
 import { Button, buttonClass, Spinner } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { FormMessage } from "@/components/ui/field";
@@ -14,11 +15,12 @@ import { createClient } from "@/lib/supabase/client";
 import type { Database } from "@/types/database";
 import { approveCancellation, completeRefund, declineCancellation, startRefundUpload } from "./actions";
 
-export type RefundView = "requests" | "send" | "history";
+export type RefundView = "requests" | "send" | "done";
 
 export type RefundItem = {
+  /** A booking's refund, or an open-play registration's (Phase 8: the owner cancelled the session). */
+  kind: "booking" | "open_play";
   id: string;
-  bookingId: string;
   ref: string;
   day: string;
   startHour: number;
@@ -45,22 +47,28 @@ export type RefundItem = {
   decided: string | null;
   completed: string | null;
   declineReason: string | null;
+  /** Object path in refund-proofs (signed into proofUrl for the cards on screen). */
+  proofPath: string | null;
   /** Signed link to the refund screenshot in the private refund-proofs bucket. */
   proofUrl: string | null;
+  /** Open play only: "Intermediate". */
+  levelLabel?: string;
 };
 
 const dangerButton = "border-danger/30! text-danger! hover:bg-danger-bg! active:bg-danger-bg!";
 const articleClass = "grid gap-4 rounded-[var(--radius-card)] border border-line bg-white p-4 shadow-[var(--shadow-soft)] min-[390px]:p-5";
 
 /**
- * The three Refunds lists (DESIGN §5 "Admin"). Every action refreshes the page from the
- * server, so the lists and the Refunds badge always match the database.
+ * The three Refunds lists (DESIGN §5 "Admin"): Requests (with the latest declined ones under
+ * them), To refund, and Refunded. Every action refreshes the page from the server, so the
+ * lists and the Refunds badge always match the database.
  */
-export function RefundList({ view, items, historyLimit }: { view: RefundView; items: RefundItem[]; historyLimit: number }) {
+export function RefundList({ view, items, declined, searched }: { view: RefundView; items: RefundItem[]; declined: RefundItem[]; searched: boolean }) {
   const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [approving, setApproving] = useState<RefundItem | null>(null);
   const [declining, setDeclining] = useState<RefundItem | null>(null);
+  const [viewing, setViewing] = useState<RefundItem | null>(null);
   const shown = items.filter((i) => !hidden.has(i.id));
 
   const hide = (id: string) => setHidden((h) => new Set(h).add(id));
@@ -79,12 +87,9 @@ export function RefundList({ view, items, historyLimit }: { view: RefundView; it
       )}
 
       {shown.length === 0 ? (
-        <EmptyState view={view} />
+        <EmptyState view={view} searched={searched} />
       ) : (
-        <ul className="grid gap-4">
-          {view === "history" && items.length >= historyLimit && (
-            <li className="text-sm text-slate-500">The latest {historyLimit} decided refunds.</li>
-          )}
+        <ul className="grid grid-cols-[minmax(0,1fr)] gap-4">
           {shown.map((item) => (
             <li key={item.id}>
               {view === "requests" ? (
@@ -99,12 +104,29 @@ export function RefundList({ view, items, historyLimit }: { view: RefundView; it
                   onError={(text, stale) => fail(item, text, stale)}
                 />
               ) : (
-                <HistoryCard item={item} />
+                <DoneCard item={item} onView={() => setViewing(item)} />
               )}
             </li>
           ))}
         </ul>
       )}
+
+      {view === "requests" && declined.length > 0 && (
+        <section aria-labelledby="declined-title" className="mt-2 grid gap-3">
+          <h2 id="declined-title" className="px-1 text-[17px] font-bold text-navy-900">
+            Declined requests <span className="text-sm font-semibold text-slate-500">(latest {declined.length})</span>
+          </h2>
+          <ul className="grid grid-cols-[minmax(0,1fr)] gap-3">
+            {declined.map((item) => (
+              <li key={item.id}>
+                <DeclinedCard item={item} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <ScreenshotSheet item={viewing} onClose={() => setViewing(null)} />
 
       <Sheet open={approving !== null} title={`Approve cancelling ${approving?.ref ?? ""}?`} onClose={() => setApproving(null)}>
         {approving && (
@@ -151,11 +173,13 @@ export function RefundList({ view, items, historyLimit }: { view: RefundView; it
   );
 }
 
-function EmptyState({ view }: { view: RefundView }) {
+function EmptyState({ view, searched }: { view: RefundView; searched: boolean }) {
   const text = {
     requests: ["No cancellation requests", "When a customer asks to cancel a paid booking, it shows up here."],
-    send: ["Nothing to send", "Refunds you approve show up here until you send them and mark them refunded."],
-    history: ["No refunds yet", "Refunded and declined requests show up here."],
+    send: ["Nothing to refund", "Refunds you approve (or from bookings and open plays you cancel) show up here until you send them."],
+    done: searched
+      ? ["No refunds match your search", "Try a name, a mobile number like 0917…, or a reference like DND-7K3Q9."]
+      : ["No refunds sent yet", "Each refund you send shows up here with its GCash screenshot."],
   }[view];
   return (
     <Card className="flex items-start gap-4">
@@ -182,11 +206,20 @@ function BookingLines({ item, aside }: { item: RefundItem; aside?: ReactNode }) 
         {aside}
       </div>
       <div className="grid gap-0.5">
-        <p className="text-sm font-semibold text-slate-500">{dayLabel(item.day)}</p>
+        <p className="text-sm font-semibold text-slate-500">
+          {item.kind === "open_play" && <span className="text-orange-600">Open play · </span>}
+          {dayLabel(item.day)}
+        </p>
         <p className="text-[20px] leading-7 font-bold text-navy-900">{rangeLabel(item.startHour, item.endHour)}</p>
         <p className="text-sm text-slate-500">
-          {item.hours} {item.hours === 1 ? "hour" : "hours"}
-          {item.paddles ? " · paddles rented" : ""}
+          {item.kind === "open_play" ? (
+            <>{item.levelLabel} · registration fee</>
+          ) : (
+            <>
+              {item.hours} {item.hours === 1 ? "hour" : "hours"}
+              {item.paddles ? " · paddles rented" : ""}
+            </>
+          )}
         </p>
       </div>
     </>
@@ -199,7 +232,7 @@ function Customer({ item }: { item: RefundItem }) {
       <p className="flex flex-wrap items-center gap-2 text-[15px] font-semibold text-navy-900">
         {item.name}
         <span className="inline-flex h-6 items-center rounded-full bg-neutral-bg px-2.5 text-xs font-semibold text-neutral">
-          {item.isGuest ? "Guest" : "Account"}
+          {item.kind === "open_play" ? "Player" : item.isGuest ? "Guest" : "Account"}
         </span>
       </p>
       {item.phone && (
@@ -501,7 +534,11 @@ function SendCard({ item, onDone, onError }: { item: RefundItem; onDone: () => v
       <div className="grid content-start gap-4">
         <BookingLines
           item={item}
-          aside={<p className="text-sm text-slate-500">{byOwner ? "You cancelled it" : `Approved ${item.decided ?? ""}`}</p>}
+          aside={
+            <p className="text-sm text-slate-500">
+              {item.kind === "open_play" ? "You cancelled the session" : byOwner ? "You cancelled it" : `Approved ${item.decided ?? ""}`}
+            </p>
+          }
         />
         <div className="grid gap-1 rounded-[var(--radius-control)] bg-ice-50 px-4 py-3">
           <div className="flex items-center justify-between gap-3">
@@ -509,7 +546,11 @@ function SendCard({ item, onDone, onError }: { item: RefundItem; onDone: () => v
             <p className="font-display text-[28px] leading-8 font-semibold text-navy-900 tabular-nums">{peso(item.refund)}</p>
           </div>
           <p className="text-sm text-slate-500">
-            {byOwner ? "Full refund: you cancelled this booking." : `${peso(item.total)} paid − ${peso(item.fee)} fee you keep.`}
+            {item.kind === "open_play"
+              ? "Full refund: you cancelled this open play."
+              : byOwner
+                ? "Full refund: you cancelled this booking."
+                : `${peso(item.total)} paid − ${peso(item.fee)} fee you keep.`}
           </p>
         </div>
         <div className="grid gap-1">
@@ -583,61 +624,160 @@ function SendCard({ item, onDone, onError }: { item: RefundItem; onDone: () => v
 }
 
 /* ---------------------------------------------------------------------------------------------- */
-/* History                                                                                          */
+/* Refunded and declined                                                                            */
 /* ---------------------------------------------------------------------------------------------- */
 
-function HistoryCard({ item }: { item: RefundItem }) {
-  const done = item.status === "completed";
+function what(item: RefundItem): string {
+  return `${item.kind === "open_play" ? "Open play · " : ""}${dayLabel(item.day)} · ${rangeLabel(item.startHour, item.endHour)}`;
+}
+
+/** A refund that was sent: who got how much and when, with the GCash screenshot one tap away. */
+function DoneCard({ item, onView }: { item: RefundItem; onView: () => void }) {
   const byOwner = item.cancelledBy === "owner";
+  return (
+    <article aria-label={`Refund ${item.ref}`} className={`${articleClass} grid-cols-[88px_minmax(0,1fr)] gap-x-4 min-[390px]:grid-cols-[104px_minmax(0,1fr)]`}>
+      {item.proofUrl ? (
+        <button
+          type="button"
+          onClick={onView}
+          aria-label={`Show the refund screenshot for ${item.ref}`}
+          className="relative row-span-2 h-[120px] overflow-hidden rounded-[12px] border border-line bg-ice-100 min-[390px]:h-[136px]"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL from a private bucket */}
+          <img src={item.proofUrl} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover object-top" />
+          <span className="absolute inset-x-0 bottom-0 bg-navy-900/70 py-1 text-center text-xs font-semibold text-white">View</span>
+        </button>
+      ) : (
+        <div className="row-span-2 grid h-[120px] place-items-center rounded-[12px] border border-dashed border-line bg-ice-50 p-2 text-center min-[390px]:h-[136px]">
+          <ImageOff className="size-5 text-slate-500" aria-hidden="true" />
+          <span className="text-xs text-slate-500">{item.refund === 0 ? "Nothing to send" : "No screenshot"}</span>
+        </div>
+      )}
+      <div className="grid min-w-0 content-start gap-1">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <span className="inline-flex h-7 items-center rounded-full bg-success-bg px-3 text-xs font-semibold whitespace-nowrap text-success">Refunded</span>
+          <p className="text-[15px] font-bold tracking-[0.02em] text-navy-900">{item.ref}</p>
+        </div>
+        <p className="text-[15px] text-navy-700">
+          <b className="font-display text-[22px] font-semibold text-navy-900 tabular-nums">{peso(item.refund)}</b> to {item.gcashName || item.name}
+        </p>
+        {item.completed && <p className="text-sm text-slate-500">Sent {item.completed}</p>}
+      </div>
+      <div className="col-span-2 grid gap-1 border-t border-line pt-3 min-[390px]:col-span-1 min-[390px]:border-0 min-[390px]:pt-0">
+        <p className="text-sm text-navy-700">{what(item)}</p>
+        <p className="flex flex-wrap items-center gap-x-2 text-sm">
+          <span className="font-semibold text-navy-900">{item.name}</span>
+          {item.phone && (
+            <a href={`tel:${item.phone}`} className="inline-flex min-h-11 items-center font-semibold text-glacier-700 tabular-nums hover:underline">
+              {item.phone}
+            </a>
+          )}
+        </p>
+        <p className="text-sm text-slate-500">
+          {item.kind === "open_play"
+            ? "You cancelled the open play: full refund."
+            : byOwner
+              ? "You cancelled: full refund."
+              : item.fee > 0
+                ? `${peso(item.fee)} fee kept.`
+                : "No fee."}
+        </p>
+      </div>
+    </article>
+  );
+}
+
+function DeclinedCard({ item }: { item: RefundItem }) {
   return (
     <article aria-label={`Refund ${item.ref}`} className={articleClass}>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <span
-          className={
-            "inline-flex h-7 items-center rounded-full px-3 text-xs font-semibold whitespace-nowrap " +
-            (done ? "bg-success-bg text-success" : "bg-neutral-bg text-neutral")
-          }
-        >
-          {done ? "Refunded" : "Declined"}
-        </span>
+        <span className="inline-flex h-7 items-center rounded-full bg-neutral-bg px-3 text-xs font-semibold whitespace-nowrap text-neutral">Declined</span>
         <p className="text-[15px] font-bold tracking-[0.02em] text-navy-900">{item.ref}</p>
       </div>
       <p className="text-[15px] text-navy-900">
-        {dayLabel(item.day)} · {rangeLabel(item.startHour, item.endHour)} · {item.name}
+        {what(item)} · {item.name}
       </p>
-      {done ? (
-        <div className="grid gap-2">
-          <p className="text-[15px] text-navy-700">
-            <b className="tabular-nums text-navy-900">{peso(item.refund)}</b> sent to {item.gcashName}
-            {item.completed && (
-              <>
-                {" "}
-                · <span className="whitespace-nowrap">{item.completed}</span>
-              </>
-            )}
+      <p className="text-[15px] text-navy-700">
+        {item.decided && <span className="text-sm text-slate-500">Declined {item.decided}. </span>}
+        {item.declineReason}
+      </p>
+    </article>
+  );
+}
+
+/** The refund screenshot, big, to show a customer who says they weren't paid. */
+function ScreenshotSheet({ item, onClose }: { item: RefundItem | null; onClose: () => void }) {
+  return (
+    <Sheet open={item !== null} title={item ? `Refund ${item.ref}` : "Refund"} onClose={onClose}>
+      {item?.proofUrl && (
+        <div className="grid gap-3">
+          <p className="text-[15px] leading-6 text-navy-700">
+            <b className="tabular-nums text-navy-900">{peso(item.refund)}</b> sent to {item.gcashName || item.name}
+            {item.completed && <> on {item.completed}</>}
             <br />
             <span className="text-sm text-slate-500">
-              {byOwner ? "You cancelled: full refund." : item.fee > 0 ? `${peso(item.fee)} fee kept.` : "No fee."}
+              {what(item)} · {item.name} {item.phone}
             </span>
           </p>
-          {item.proofUrl && (
-            <a
-              href={item.proofUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex min-h-11 w-fit items-center gap-1.5 text-[15px] font-semibold text-glacier-700 hover:underline"
-            >
-              <ExternalLink className="size-4" aria-hidden="true" />
-              Refund screenshot
-            </a>
-          )}
+          {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL from a private bucket */}
+          <img
+            src={item.proofUrl}
+            alt={`GCash refund screenshot for ${item.ref}`}
+            className="max-h-[68dvh] w-full rounded-[var(--radius-control)] border border-line bg-ice-100 object-contain"
+          />
+          <a href={item.proofUrl} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary", "w-full")}>
+            <ExternalLink className="size-5" aria-hidden="true" />
+            Open full size
+          </a>
         </div>
-      ) : (
-        <p className="text-[15px] text-navy-700">
-          {item.decided && <span className="text-sm text-slate-500">Declined {item.decided}. </span>}
-          {item.declineReason}
-        </p>
       )}
-    </article>
+    </Sheet>
+  );
+}
+
+/** Refunded: search by name, number, reference or GCash name (a GET form, so it's in the URL). */
+export function RefundSearch({ q, total, all }: { q: string; total: number; all: number }) {
+  const id = useId();
+  return (
+    <div className="grid gap-2">
+      <Form key={q} action="/admin/refunds" scroll={false} className="flex gap-2">
+        <input type="hidden" name="view" value="done" />
+        <label htmlFor={`${id}-q`} className="sr-only">
+          Search refunds
+        </label>
+        <span className="relative min-w-0 flex-1">
+          <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-slate-500" aria-hidden="true" />
+          <input
+            id={`${id}-q`}
+            type="search"
+            name="q"
+            defaultValue={q}
+            maxLength={60}
+            enterKeyHint="search"
+            autoComplete="off"
+            placeholder="Name, mobile, reference or GCash name"
+            className="h-12 w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-white pr-4 pl-12 text-base text-navy-900 outline-none placeholder:text-slate-300 focus:border-orange-600 focus:ring-2 focus:ring-orange-500/40"
+          />
+        </span>
+        <button type="submit" className={buttonClass("secondary", "shrink-0 px-5")}>
+          Search
+        </button>
+      </Form>
+      <p className="px-1 text-sm font-semibold text-slate-500" role="status">
+        {q
+          ? `${total} of ${all} ${all === 1 ? "refund" : "refunds"} ${total === 1 ? "matches" : "match"} “${q}”`
+          : all === 1
+            ? "1 refund sent"
+            : `${all} refunds sent`}
+        {q && (
+          <>
+            {" · "}
+            <Link href="/admin/refunds?view=done" className="text-glacier-700 hover:underline">
+              Show all
+            </Link>
+          </>
+        )}
+      </p>
+    </div>
   );
 }

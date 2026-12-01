@@ -78,8 +78,8 @@ test.describe("admin refunds", () => {
     expect(await bookingStatus(b.id)).toEqual({ status: "cancelled", cancelled_by: "customer", status_before_request: null });
     expect(await refundRow(b.id)).toMatchObject({ status: "approved", decided_by: owner.id });
 
-    // To send: amount, where to, then the screenshot
-    await view(page, /^To send/).click();
+    // To refund: amount, where to, then the screenshot
+    await view(page, /^To refund/).click();
     const send = refundCard(page, b.ref);
     await expect(send).toContainText(`Send by GCash${peso(r.refund_amount)}`);
     await expect(send).toContainText("09171234567");
@@ -97,12 +97,17 @@ test.describe("admin refunds", () => {
     expect(done).toMatchObject({ status: "completed", gcash_number: null, completed_by: owner.id });
     expect(done.refund_proof_path).toMatch(new RegExp(`^${b.id}/refund-[0-9a-f]{12}\\.jpg$`));
 
-    // History
-    await view(page, /^History/).click();
+    // Refunded: found by search, with the screenshot one tap away (to show the customer)
+    await view(page, /^Refunded/).click();
+    await page.getByLabel("Search refunds").fill(b.ref);
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: /^1 of \d+ refunds? match/ })).toBeVisible();
     const hist = refundCard(page, b.ref);
     await expect(hist).toContainText("Refunded");
-    await expect(hist).toContainText(`${peso(r.refund_amount)} sent to Juan Dela Cruz`);
-    await expect(hist.getByRole("link", { name: "Refund screenshot" })).toBeVisible();
+    await expect(hist).toContainText(`${peso(r.refund_amount)} to Juan Dela Cruz`);
+    await hist.getByRole("button", { name: `Show the refund screenshot for ${b.ref}` }).click();
+    await expect(sheet(page).getByRole("img", { name: `GCash refund screenshot for ${b.ref}` })).toBeVisible();
+    await expect(sheet(page)).toContainText(`${peso(r.refund_amount)} sent to Juan Dela Cruz`);
   });
 
   test("owner declines with a quick reason; the booking stays", async ({ page }, info) => {
@@ -120,6 +125,10 @@ test.describe("admin refunds", () => {
     await sheet(page).getByRole("button", { name: "Decline request" }).click();
     await expect(toast(page, `${b.ref} request declined.`)).toBeVisible();
     await expect(requestCard(page, b.ref)).toHaveCount(0);
+    // listed under "Declined requests" with the reason once the page reloads
+    await page.reload();
+    await expect(refundCard(page, b.ref)).toContainText("Declined");
+    await expect(refundCard(page, b.ref)).toContainText("too close to game time");
 
     expect(await bookingStatus(b.id)).toEqual({ status: "confirmed", cancelled_by: null, status_before_request: null });
     const row = await refundRow(b.id);
