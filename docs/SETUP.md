@@ -170,6 +170,13 @@ The GCash QR replacement test is off by default (it swaps the real payment QR an
 
 Admin tests use days 60–360 days ahead (`freeAdminDay()`), outside the 30-day customer window, so they don't take the empty days the booking tests need (`freeTestDay()`). `supabase/checks/booking_checks.sql` also picks a day with nothing booked (5–29 days ahead), so it can run while tests are running.
 
+**Portfolio screenshots.** `e2e/portfolio/` seeds demo players, bookings, payments, refunds, open plays, posts and feedback (all tagged test data, deleted afterwards), then saves the phone and desktop screens to `docs/screenshots/` (WebP, used by the README) and `.screenshots/` (full-size PNGs plus an admin walkthrough video, git-ignored). The court's real GCash QR is replaced with a "DEMO" placeholder before any page loads it, and tagged emails are shown as made-up `@example.com` ones. It's never part of `npm run test:e2e` or CI.
+```bash
+npm run build && npx next start -p 3100   # in one terminal
+npm run screenshots                        # in another (about 3 minutes)
+```
+The demo days are relative to today and assume the next two weeks are mostly empty. Run it when no test run is going on, because the admin screens show everything in the database.
+
 ---
 
 ## Part 8 — Go live (Phase 7 launch)
