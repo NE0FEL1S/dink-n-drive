@@ -91,7 +91,8 @@ export function FeedList({ initialPosts, initialHasMore, serverNow, viewer, me }
       {posts.length === 0 ? (
         <EmptyFeed viewer={viewer} onPost={() => setComposing(true)} />
       ) : (
-        <div className="grid gap-4">
+        // laptops (≥1280 px): two posts side by side, so two whole posts fit on one screen
+        <div className="grid items-start gap-4 xl:grid-cols-2 xl:items-stretch">
           {posts.map((post, i) => (
             <PostCard
               key={post.id}
@@ -120,17 +121,17 @@ export function FeedList({ initialPosts, initialHasMore, serverNow, viewer, me }
           ))}
 
           {failed && (
-            <p role="alert" className="rounded-[var(--radius-card)] bg-danger-bg px-4 py-3 text-[15px] font-medium text-danger">
+            <p role="alert" className="rounded-[var(--radius-card)] bg-danger-bg px-4 py-3 text-[15px] font-medium text-danger xl:col-span-2">
               We couldn&apos;t load more posts. Please try again.
             </p>
           )}
           {hasMore ? (
-            <Button variant="secondary" className="w-full" onClick={loadMore} disabled={pending}>
+            <Button variant="secondary" className="w-full xl:col-span-2" onClick={loadMore} disabled={pending}>
               {pending && <Spinner />}
               {pending ? "Loading…" : "Load more posts"}
             </Button>
           ) : (
-            <p className="py-2 text-center text-sm font-medium text-slate-500">You&apos;re all caught up.</p>
+            <p className="py-2 text-center text-sm font-medium text-slate-500 xl:col-span-2">You&apos;re all caught up.</p>
           )}
         </div>
       )}

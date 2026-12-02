@@ -142,7 +142,7 @@ At the Phase 7 launch: set Supabase **Site URL** to the production URL (see Part
 
 The tests run in a phone-sized iPhone (WebKit), an Android phone (Chromium) and desktop Chrome, against the one Supabase project. Every user and booking they create is tagged `e2e+<run>-…@dinkndrive.test` and deleted when the run ends (leftovers from crashed runs are deleted at the start of the next run, after an hour).
 
-**On GitHub (automatic).** `.github/workflows/e2e.yml` runs on every push to `staging` (so after you merge a PR): it waits until the staging URL serves the pushed commit (`/api/version`), then runs the suite. Docs-only changes and code that already passed are skipped; a newer push cancels the older run. Failed runs upload a `playwright-report` artifact (Actions → the run → Artifacts).
+**On GitHub (automatic).** `.github/workflows/e2e.yml` runs on every push to `staging` (so after you merge a PR): it waits until the staging URL serves the pushed commit (`/api/version`), then runs the suite. Docs-only changes and code that already passed are skipped; a newer push cancels the older run. A cancelled run never reaches Playwright's teardown, so the workflow then runs `e2e/cleanup-run.ts` to delete that run's test data (otherwise its claimed days fill the booking window and the next run fails with "No empty day left"). To clean a run by hand: `E2E_RUN_ID=<run id> npx tsx e2e/cleanup-run.ts`. Failed runs upload a `playwright-report` artifact (Actions → the run → Artifacts).
 
 One-time setup — GitHub repo → **Settings → Secrets and variables → Actions → New repository secret**, add:
 
@@ -169,6 +169,13 @@ If the first run after starting a fresh `npm run dev` fails at sign-in for one d
 The GCash QR replacement test is off by default (it swaps the real payment QR and puts it back). Run it on purpose with `E2E_QR_TEST=1 npx playwright test e2e/admin/settings.spec.ts --project=desktop`. Afterwards the old QR file is kept as "the previous one", so other deployments with cached settings still show a working QR.
 
 Admin tests use days 60–360 days ahead (`freeAdminDay()`), outside the 30-day customer window, so they don't take the empty days the booking tests need (`freeTestDay()`). `supabase/checks/booking_checks.sql` also picks a day with nothing booked (5–29 days ahead), so it can run while tests are running.
+
+**Portfolio screenshots.** `e2e/portfolio/` seeds demo players, bookings, payments, refunds, open plays, posts and feedback (all tagged test data, deleted afterwards), then saves the phone and desktop screens to `docs/screenshots/` (WebP, used by the README) and `.screenshots/` (full-size PNGs plus an admin walkthrough video, git-ignored). The court's real GCash QR is replaced with a "DEMO" placeholder before any page loads it, and tagged emails are shown as made-up `@example.com` ones. It's never part of `npm run test:e2e` or CI.
+```bash
+npm run build && npx next start -p 3100   # in one terminal
+npm run screenshots                        # in another (about 3 minutes)
+```
+The demo days are relative to today and assume the next two weeks are mostly empty. Run it when no test run is going on, because the admin screens show everything in the database.
 
 ---
 

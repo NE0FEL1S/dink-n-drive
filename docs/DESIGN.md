@@ -22,8 +22,9 @@ Hex values were sampled from palette 2 and adjusted where needed for readable co
 | `slate-500` | `#5B6B82` | Secondary text, captions, labels (5.4:1 on white, 5.1:1 on `ice-50`) |
 | `slate-300` | `#8A97A8` | Disabled text and placeholders only (not for real content) |
 | `orange-500` | `#E8601C` | Accent: headline highlight word, section underline bar, icons, eyebrow text at ≥ 18px. **Not** for small text or button backgrounds (only 3.4:1). |
-| `orange-600` | `#BF4A12` | Primary buttons (white text, 5.0:1), small orange text, links in orange, selected slot fill |
-| `orange-700` | `#9E3D0F` | Primary button pressed state |
+| `orange-400` | `#F2722B` | Selected hour tiles and switches "on" (the middle of the button gradient) |
+| `orange-600` | `#BF4A12` | Small orange text, links in orange, count badges |
+| `orange-700` | `#9E3D0F` | Deep orange accents |
 | `orange-50` | `#FFF3EC` | Orange tint: icon chips, eyebrow pill background, selected-slot tint |
 | `glacier-700` | `#0B4F82` | Secondary accent: info states, "Pending review", links in body text (8.5:1) |
 | `glacier-50` | `#E6F0F8` | Info tint backgrounds |
@@ -95,7 +96,7 @@ Mobile type scale:
 ## 4. Components
 
 **Buttons**
-- Primary: `orange-600` fill, white 16 px semibold text, pill shape, **min height 48 px**, full width on phones. Pressed: `orange-700` plus a slight scale (0.98). Only one primary button per screen.
+- Primary: the landing page's light orange gradient (`btn-grad`: #FB8C47 → #EC6620, white 800-weight text with a soft text shadow, a white/40 border and an orange glow), pill shape, **min height 48 px**, full width on phones. Hover brightens it, pressed darkens it slightly plus a small scale (0.98). The same look on every page, admin included (changed 2026-12-02 so all orange buttons match). Only one primary button per screen.
 - Secondary: white fill, 1 px `line` border, `navy-900` text.
 - Ghost/text: `glacier-700` text, no border.
 - Loading state keeps the width and shows a spinner, and the button is disabled to prevent double-submits.
@@ -114,7 +115,13 @@ Mobile type scale:
 
 **Empty states:** short friendly line plus one action ("No bookings yet. Book your first game →").
 
-**Skeletons** in `ice-100` instead of spinners for lists and the slot grid.
+**Skeletons** in `ice-100` instead of spinners for lists and the slot grid. A skeleton has the **same shape as the content it stands for** (same columns and roughly the same card heights), so nothing reshuffles when the data arrives.
+
+**Motion between pages** (`src/components/motion.tsx`, CSS at the end of `globals.css`; added 2026-12-02). Uses the browser's View Transitions through React's `<ViewTransition>`:
+- **Page change:** each page's content is wrapped in `PageTransition`. On leaving, it fades out in 140 ms; the new page fades in over 220 ms (80 ms delay) with an 8 px lift. Only on arriving and leaving, so server actions (Approve, Save…), refreshes and filter changes on the same page don't animate the page.
+- **Loading reveal:** `SmoothSuspense` replaces `<Suspense>` wherever the fallback is a skeleton: the skeleton fades out (120 ms) and the content fades in with the same small lift.
+- **Pinned:** the site header, the admin sidebar and the admin title bar have their own `view-transition-name` and no animation, so they never move or flash.
+- Clicks pass through during the fade (`::view-transition { pointer-events: none }`). Browsers without View Transitions switch pages instantly as before; `prefers-reduced-motion` turns all of it off. The landing page (`/`) is not wrapped.
 
 ---
 
@@ -217,6 +224,12 @@ Follows the composition of reference image 2 (the bear breaking out of ice/glass
   - the 24×3 px orange bar.
   - Never put small body text directly on the sky; it goes in a card.
 
+**Wide screens (≥1024 px, layout rework 2026-12-02)** — the homepage is not touched by any of this. The rule: use the width with more columns or a side column, never by stretching a card (no card or line of text wider than ~640 px).
+- **Header:** the same bar as the landing nav, edge to edge (logo far left at 38 px / 21 px wordmark, account far right), links centered in a frosted pill group from 960 px with the active link as the orange-gradient pill (`btn-grad`), and the live **Cebu time** chip from 1140 px (`CebuClock`).
+- **Page header panel** (`PageHeader`): a frosted white panel (75%, 14 px blur, 28 px radius) across the page: eyebrow on `orange-50`, the page name as a 46 px navy serif H1, a catchy `tagline` in 30 px orange-600 italic serif (the landing's "Own the kitchen." style), the description in 17 px slate, and up to three `Highlight` chips on the right (orange-gradient icon tile, bold line, quiet hint). Numbers in chips come from `settings`. Taglines: Community "Every rally has a story." · My bookings "Your court time, all in one place." · Open play "Show up solo, leave with a squad." · a session "6:00 – 8:00 PM · Intermediate" · Feedback "Tell us what would make your game better." · Book "Pick your hours. We'll hold them." Phones keep the sky-band title above.
+- **Page widths:** 1280 px (`max-w-7xl`), centered. My bookings: cards 2 per row. Open play: 2 per row, 3 from 1280 px; a session puts its card beside **Who's going**. Community and Feedback: the feed with a 320–340 px sticky side column (next open play, Book the court, house rules), posts 2 per row from 1280 px with 4:3 photos, both cards in a row the same height (photo and reaction bar pinned to the bottom). Book: the booking card at 620 px with **How it works** (01–03) and **Good to know** (prices and rules from `settings`) beside it.
+- **Log in and Profile** (`AuthSplit`): one 1080 px card split in two: the court photo under a navy wash with an eyebrow, a 40 px white serif headline, an orange italic line and three checkmark benefits on the left; the form on the right. Phones keep the single card.
+
 **Booking popup** (opened by "Book now"; also reachable directly at `/book`)
 
 Steps in the sheet: date strip → hour grid → paddles toggle → **contact details** (guests: full name, email, PH mobile with `autoComplete` name/email/tel; signed-in users: prefilled, editable phone if missing) → Continue → **GCash QR + amount + 15-minute countdown, with the "Upload proof" button right below the QR** → "Pending review" confirmation with the booking reference. Guests see a note that the booking is saved in My Bookings on this browser.
@@ -227,7 +240,7 @@ On phones it's a bottom sheet; on laptops, a centered dialog. `/book` renders th
 - **Date strip:** horizontal, swipeable chips for today plus up to `max_advance_days` (`Tue 18`). The selected chip is filled `navy-900` with white text. A small calendar button opens a full date picker for far dates.
 - **Slot list:** 16 rows, each a 56 px tall tile showing "8:00 AM – 9:00 AM" and a state:
   - Available: white, `line` border, `navy-900` text.
-  - Selected: `orange-600` fill, white text. The tiles in a multi-hour selection join visually (shared edges).
+  - Selected: `orange-400` fill (`orange-500` border), white text. The tiles in a multi-hour selection join visually (shared edges).
   - Taken (or blocked): `ice-100` fill, `slate-500` text, label "Booked". Not tappable.
   - Past: hidden for today, or shown collapsed as "Earlier hours".
   - Interaction: tap a start hour, then tap a later hour to extend the range (or use the "+ 1 hour" / "− 1 hour" buttons in the sticky bar). The selection stops at the next taken hour.
@@ -300,11 +313,12 @@ On phones it's a bottom sheet; on laptops, a centered dialog. `/book` renders th
   - Delete asks in a sheet ("Delete this post?" / "Delete this comment?": what disappears, that the author isn't notified, "This can't be undone."), with **Yes, delete …** / **Keep it**. Then a green toast. A deleted post's photo files are removed from storage.
 
 **Admin:** usable on a phone (the owner will check payments on the go). The Payments queue is a card list with a large screenshot preview and Approve/Reject buttons. Tables become stacked cards below 768 px. Desktop gets a left sidebar.
-- **Built (Phase 3B):** `src/app/(site)/admin/layout.tsx` + `admin-nav.tsx`. Sections: Overview · Bookings · Payments · Refunds (Phase 4) · Customers (Phase 7) · Feedback (Phase 6) · Open Play (Phase 8) · Moderation (Phase 5) · Settings.
-  - **Below 1024 px:** a white pill row of tabs on the sky (same look as the My Bookings tabs: active `navy-900` with white text), scrolling sideways when it doesn't fit (all of 360–430 px today). The current tab is always scrolled into view.
-  - **From 1024 px:** a sticky white sidebar card (232 px) with an "ADMIN" label and 48 px rows with Lucide icons; the active row is `orange-50` with `orange-600` text, like the header nav. Its top lines up with the page's eyebrow pill.
-  - **Payments badge:** `orange-600` pill with the number of payments waiting for review (hidden at 0), streamed in after the nav renders. **Refunds** has the same badge: cancellation requests to decide + refunds to send.
-  - Each section page uses `PageHeader` (eyebrow "Admin", title = section name), with no subtitle (small text doesn't go on the sky).
+- **Built (Phase 3B, reworked as a dashboard in the layout rework):** `src/app/(admin)/admin/layout.tsx` + `admin-nav.tsx`. Admin is its own route group: no site header or sky on laptops, an `ice-50` page. Sections: Overview · Bookings · Payments · Refunds (Phase 4) · Customers (Phase 7) · Feedback (Phase 6) · Open Play (Phase 8) · Moderation (Phase 5) · Settings.
+  - **From 1024 px — sidebar:** `navy-900`, 248 px, fixed to the left edge from top to bottom. The light logo (`Logo tone="light"`) in a 72 px band, a white/55 "ADMIN" label, then 46 px rows with 20 px Lucide icons and 15.5 px labels, 4 px apart (a compact block; empty space below it is fine) (white/75 text, white/60 icons); the active row is white/9% with white text, an `orange-500` icon and a 3 px `orange-500` bar on its left edge. At the bottom, above a divider: **Back to the site** (house icon) and the owner (initials avatar, name, "Owner") with a Log out icon button.
+  - **From 1024 px — title bar:** white/90 with a bottom line, 72 px, sticky at the top of the content; the section name as the page's H1 (serif, 24 px, `navy-900`).
+  - **Content:** fills the width beside the sidebar (32 px padding, capped at 1760 px on huge screens). Lists go to more columns as the screen widens: Feedback and Moderation 2 from 1280 px; Refunded, Declined and Open Play 2 from 1024 px; all of them 3 from 1792 px (`3xl`, a breakpoint added to the theme); Payments 2 per row from 1024 px, 3 from 1280 px and 4 from 1792 px (each card stacks details, a 230 px receipt and Reject/Approve, so three whole requests fit on a 1440×900 screen); Requests and To refund 2 from 1700 px. Those cards lay out by their own width (container queries): on tablets the Payments card puts the receipt on the left from 672 px of card width, and its buttons in a third column from 896 px. Settings puts the GCash QR card beside the form from 1280 px.
+  - **Below 1024 px:** the normal site header, then the section name as a `navy-900` serif H1 (28 px) and a white pill row of tabs (active `navy-900` with white text), scrolling sideways when it doesn't fit (all of 360–430 px today). The current tab is always scrolled into view.
+  - **Badges:** `orange-600` pills with a count (hidden at 0), streamed in after the nav renders: **Payments** (waiting for review), **Refunds** (requests to decide + refunds to send), **Feedback** (Open).
 - **Built (Phase 3C), Payments:** one card per booking waiting for review, oldest receipt first.
   - **Card:** reference + "Sent today, 3:42 PM"; day, time range (20 px bold), "2 hours · paddles rented"; an `ice-50` box "The receipt should show **₱550**" (serif, tabular); customer name with a Guest/Account chip, tap-to-call phone (`glacier-700`), email.
   - **Receipt preview:** the full screenshot (`object-contain`, up to 440 px tall on phones, 400 px on laptops) on `ice-100`, with a white "Full size" chip that opens it in a new tab (a signed link that works for an hour).
@@ -371,7 +385,7 @@ On phones it's a bottom sheet; on laptops, a centered dialog. `/book` renders th
 
 ## 6. Navigation
 
-- **Top navigation everywhere** (decided with the developer; no bottom tab bar). Logo on the left. From 1024 px up the links (Home · Community · Feedback · My bookings) are **centered in the header**, with the active one as an `orange-50` pill, and an orange "Log in" button (or the avatar when signed in) on the right. Below 1024 px (phones and tablets): "Log in"/avatar plus a menu button that opens the links in a dropdown with 48 px rows.
+- **Top navigation everywhere** (decided with the developer; no bottom tab bar). Logo on the left. From 960 px up the links (Home · Open play · Community · Feedback · My bookings) are **centered in a frosted pill group**, with the active one as the orange-gradient pill, then the Cebu time chip (from 1140 px) and an orange "Log in" button (or the avatar when signed in) on the right. Below 960 px: "Log in"/avatar plus a menu button that opens the links in a dropdown with 48 px rows. Inner pages use exactly the landing nav's look (see "Wide screens" in §5).
 - On the landing page the nav is a full-width frosted bar pinned to the top, edge to edge (the slab below it opens with a status row). On other pages it's a sticky frosted header with the same content (`top: env(safe-area-inset-top)`), over the sky band described under "Inner pages" in §5.
 - Account menu (avatar): My bookings, Profile, Admin (owner only), Sign out.
 

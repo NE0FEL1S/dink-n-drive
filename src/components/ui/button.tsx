@@ -9,8 +9,9 @@ const base =
   "active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60";
 
 const variants: Record<Variant, string> = {
-  // DESIGN §4: one primary per screen; orange-600 fill, white text.
-  primary: "bg-orange-600 text-white hover:bg-orange-700 active:bg-orange-700",
+  // DESIGN §4: one primary per screen. The same light orange gradient as the landing page's
+  // buttons (btn-grad), so every orange button on the site looks the same.
+  primary: "btn-grad hover:brightness-105 active:brightness-95",
   // DESIGN §5: orange-gradient CTA (Book now, Log in, Continue).
   cta: "btn-grad hover:brightness-105 active:brightness-95",
   secondary: "border border-line bg-white text-navy-900 hover:bg-ice-50 active:bg-ice-100",

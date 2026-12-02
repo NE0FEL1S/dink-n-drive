@@ -60,7 +60,7 @@ export async function OpenPlaySection({ now, qr, holdMinutes }: { now: number; q
 
   return (
     <section aria-labelledby="my-open-play" className="mt-8 grid gap-3">
-      <div className="flex items-baseline justify-between gap-3 px-1">
+      <div className="flex items-baseline justify-between gap-3 px-1 lg:justify-start lg:gap-5">
         <h2 id="my-open-play" className="text-[20px] font-bold text-navy-900">
           Open play
         </h2>
@@ -69,7 +69,7 @@ export async function OpenPlaySection({ now, qr, holdMinutes }: { now: number; q
         </Link>
       </div>
       {upcoming.length === 0 && <p className="px-1 text-[15px] text-slate-500">No open play coming up.</p>}
-      <ul className="grid grid-cols-[minmax(0,1fr)] gap-3">
+      <ul className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 lg:grid-cols-2 lg:gap-4">
         {[...upcoming, ...earlier].map((r) => (
           <li key={r.id}>
             <RegistrationCard row={r} now={now} qr={qr} holdMinutes={holdMinutes} proofUrl={proofUrls.get(r.id) ?? null} />

@@ -15,12 +15,33 @@ const jakarta = Plus_Jakarta_Sans({
   weight: ["400", "500", "600", "700", "800"],
 });
 
+const DESCRIPTION = "Book Luyang's own pickleball court by the hour. Pick your hours, pay with GCash, then just show up and play.";
+
+// Link previews need absolute URLs: the production domain on Vercel (VERCEL_PROJECT_PRODUCTION_URL
+// is set there at build time), localhost when building on a laptop.
+const SITE_URL = process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "Dink n' Drive · Pickleball court in Luyang",
     template: "%s · Dink n' Drive",
   },
-  description: "Book Luyang's own pickleball court by the hour. Pick your hours, pay with GCash, then just show up and play.",
+  description: DESCRIPTION,
+  // The share card (src/app/opengraph-image.tsx) is picked up automatically for every page.
+  openGraph: {
+    type: "website",
+    siteName: "Dink n' Drive",
+    title: "Dink n' Drive · Pickleball court in Luyang",
+    description: DESCRIPTION,
+    locale: "en_PH",
+    url: "/",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Dink n' Drive · Pickleball court in Luyang",
+    description: DESCRIPTION,
+  },
   applicationName: "Dink n' Drive",
   appleWebApp: { title: "Dink n' Drive", capable: true, statusBarStyle: "default" },
 };

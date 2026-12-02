@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import { Suspense } from "react";
 import { ChevronRight, Users } from "lucide-react";
-import { PageHeader } from "@/components/page-header";
+import { Handshake, Trophy, Wallet } from "lucide-react";
+import { Highlight, Highlights, PageHeader } from "@/components/page-header";
 import { buttonClass } from "@/components/ui/button";
 import { dayLabel, nowMs, rangeLabel } from "@/lib/booking-time";
 import { peso } from "@/lib/format";
 import { fetchOpenPlays } from "@/lib/open-play-feed";
 import { LevelChip, MyStatusChip, SpotsMeter } from "./session-bits";
+import { PageTransition, SmoothSuspense } from "@/components/motion";
 
 export const metadata: Metadata = {
   title: "Open play",
@@ -18,16 +19,29 @@ export const metadata: Metadata = {
 /** Open play (SPEC §13): upcoming sessions, soonest first. Each card opens the session's page. */
 export default function OpenPlayPage() {
   return (
-    <main className="mx-auto w-full max-w-xl px-4 pt-8 pb-12 min-[390px]:px-5 sm:pt-12">
-      <PageHeader eyebrow="Play together" title="Open play">
-        Join a session and meet other players. Pick one, pay the fee by GCash, and you&apos;re on the list.
-      </PageHeader>
-      <div className="mt-6">
-        <Suspense fallback={<ListSkeleton />}>
-          <OpenPlayList />
-        </Suspense>
-      </div>
-    </main>
+    <PageTransition>
+      <main className="mx-auto w-full max-w-xl px-4 pt-8 pb-12 min-[390px]:px-5 sm:pt-12 lg:max-w-7xl">
+        <PageHeader
+          eyebrow="Play together"
+          title="Open play"
+          tagline="Show up solo, leave with a squad."
+          highlights={
+            <Highlights>
+              <Highlight icon={Handshake} title="Meet new players" hint="Partners rotate every game" />
+              <Highlight icon={Trophy} title="A session for every level" hint="Beginner to advanced" />
+              <Highlight icon={Wallet} title="Pay by GCash" hint="Your spot is held while you pay" />
+            </Highlights>
+          }
+        >
+          Join a session and meet other players. Pick one, pay the fee by GCash, and you&apos;re on the list.
+        </PageHeader>
+        <div className="mt-6">
+          <SmoothSuspense fallback={<ListSkeleton />}>
+            <OpenPlayList />
+          </SmoothSuspense>
+        </div>
+      </main>
+    </PageTransition>
   );
 }
 
@@ -45,7 +59,7 @@ async function OpenPlayList() {
 
   if (sessions.length === 0) {
     return (
-      <div className="grid justify-items-center gap-3 rounded-[var(--radius-card)] border border-line bg-white px-6 py-10 text-center shadow-[var(--shadow-soft)]">
+      <div className="grid justify-items-center gap-3 rounded-[var(--radius-card)] border border-line bg-white px-6 py-10 text-center shadow-[var(--shadow-soft)] lg:mx-auto lg:w-full lg:max-w-xl">
         <span className="grid size-14 place-items-center rounded-full bg-orange-50">
           <Users className="size-6 text-orange-600" aria-hidden="true" />
         </span>
@@ -59,7 +73,7 @@ async function OpenPlayList() {
   }
 
   return (
-    <ul className="grid grid-cols-[minmax(0,1fr)] gap-4">
+    <ul className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-2 xl:grid-cols-3">
       {sessions.map((s) => (
         <li key={s.id}>
           <Link
@@ -97,9 +111,9 @@ async function OpenPlayList() {
 
 function ListSkeleton() {
   return (
-    <div className="grid gap-4" aria-busy="true" aria-label="Loading open play">
-      {Array.from({ length: 2 }, (_, i) => (
-        <div key={i} className="h-52 animate-pulse rounded-[var(--radius-card)] bg-white/70" />
+    <div className="grid items-start gap-4 lg:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label="Loading open play">
+      {Array.from({ length: 3 }, (_, i) => (
+        <div key={i} className="h-60 animate-pulse rounded-[var(--radius-card)] bg-white/70" />
       ))}
     </div>
   );

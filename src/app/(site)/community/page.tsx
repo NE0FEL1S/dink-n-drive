@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { PageHeader } from "@/components/page-header";
+import { Camera, MessageCircleHeart, Users } from "lucide-react";
+import { Highlight, Highlights, PageHeader } from "@/components/page-header";
 import { getProfile, isProfileComplete } from "@/lib/auth";
 import { nowMs } from "@/lib/booking-time";
 import type { Viewer } from "@/lib/community";
 import { fetchFeedPage } from "@/lib/community-feed";
 import { FeedList } from "./feed-list";
+import { SideColumn } from "./side-column";
+import { PageTransition, SmoothSuspense } from "@/components/motion";
 
 export const metadata: Metadata = { title: "Community" };
 
@@ -16,19 +19,46 @@ export const metadata: Metadata = { title: "Community" };
  */
 export default function CommunityPage() {
   // Extra bottom padding so the floating + Post button never covers the last card.
+  // Laptops: the feed with a side column beside it; from 1280 px the feed shows two posts per row.
   return (
-    <main className="mx-auto w-full max-w-xl px-4 pt-8 pb-[calc(6.5rem+env(safe-area-inset-bottom))] min-[390px]:px-5 sm:pt-12">
-      <PageHeader eyebrow="Players' corner" title="Community">
-        Photos and stories from games at the court.
-      </PageHeader>
-      <div className="mt-6">
-        <Suspense fallback={<FeedSkeleton />}>
-          <FeedData />
-        </Suspense>
-      </div>
-    </main>
+    <PageTransition>
+      <main className="mx-auto w-full max-w-xl px-4 pt-8 pb-[calc(6.5rem+env(safe-area-inset-bottom))] min-[390px]:px-5 sm:pt-12 lg:max-w-[1040px] xl:max-w-7xl">
+        <PageHeader
+          eyebrow="Players' corner"
+          title="Community"
+          tagline="Every rally has a story."
+          highlights={
+            <Highlights>
+              <Highlight icon={Camera} title="Share your photos" hint="Snaps from games at the court" />
+              <Highlight icon={MessageCircleHeart} title="Cheer each other on" hint="React and comment on posts" />
+              <Highlight icon={Users} title="Meet the regulars" hint="Find your next doubles partner" />
+            </Highlights>
+          }
+        >
+          Photos and stories from games at the court. Share your best rally, your new paddle or your squad.
+        </PageHeader>
+        <div className="mt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="min-w-0">
+            <SmoothSuspense fallback={<FeedSkeleton />}>
+              <FeedData />
+            </SmoothSuspense>
+          </div>
+          <div className="hidden lg:block">
+            <Suspense fallback={null}>
+              <SideColumn rules={COMMUNITY_RULES} />
+            </Suspense>
+          </div>
+        </div>
+      </main>
+    </PageTransition>
   );
 }
+
+const COMMUNITY_RULES = [
+  "Photos and stories from games at the court.",
+  "Be kind in comments. Tease, don't trash.",
+  "The owner removes posts that break these.",
+];
 
 async function FeedData() {
   await connection();
@@ -49,7 +79,7 @@ async function FeedData() {
 
 function FeedSkeleton() {
   return (
-    <div className="grid gap-4" aria-busy="true" aria-label="Loading posts">
+    <div className="grid gap-4 xl:grid-cols-2" aria-busy="true" aria-label="Loading posts">
       {Array.from({ length: 2 }, (_, i) => (
         <div key={i} className="grid gap-3 rounded-[var(--radius-card)] bg-white/70 p-4">
           <div className="flex items-center gap-3">

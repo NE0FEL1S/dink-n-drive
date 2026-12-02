@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { PageHeader } from "@/components/page-header";
+import { CalendarDays, RotateCcw, Timer } from "lucide-react";
+import { Highlight, Highlights, PageHeader } from "@/components/page-header";
 import { getProfile } from "@/lib/auth";
 import { nowMs } from "@/lib/booking-time";
 import { readDeviceToken } from "@/lib/device-token";
@@ -10,6 +11,7 @@ import { getPublicSettings } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 import { BookingList } from "./booking-list";
 import { OpenPlaySection } from "./open-play-section";
+import { PageTransition, SmoothSuspense } from "@/components/motion";
 
 export const metadata: Metadata = { title: "My bookings" };
 
@@ -22,16 +24,39 @@ export const metadata: Metadata = { title: "My bookings" };
  */
 export default function MyBookingsPage() {
   return (
-    <main className="mx-auto w-full max-w-xl px-4 pt-8 pb-[calc(2rem+env(safe-area-inset-bottom))] min-[390px]:px-5 sm:pt-12">
-      <PageHeader eyebrow="Your games" title="My bookings">
-        Upcoming games, payments and past bookings.
-      </PageHeader>
-      <div className="mt-6">
-        <Suspense fallback={<ListSkeleton />}>
-          <MyBookingsData />
-        </Suspense>
-      </div>
-    </main>
+    <PageTransition>
+      <main className="mx-auto w-full max-w-xl px-4 pt-8 pb-[calc(2rem+env(safe-area-inset-bottom))] min-[390px]:px-5 sm:pt-12 lg:max-w-7xl">
+        <PageHeader
+          eyebrow="Your games"
+          title="My bookings"
+          tagline="Your court time, all in one place."
+          highlights={
+            <Suspense fallback={null}>
+              <BookingHighlights />
+            </Suspense>
+          }
+        >
+          Upcoming games, payments to finish and past bookings. Pay, cancel or ask for a refund right here.
+        </PageHeader>
+        <div className="mt-6">
+          <SmoothSuspense fallback={<ListSkeleton />}>
+            <MyBookingsData />
+          </SmoothSuspense>
+        </div>
+      </main>
+    </PageTransition>
+  );
+}
+
+/** The rules that matter here, from Settings (never hardcoded). */
+async function BookingHighlights() {
+  const s = await getPublicSettings();
+  return (
+    <Highlights>
+      <Highlight icon={Timer} title={`${s.hold_minutes} minutes to pay`} hint="Your hours are held while you pay" />
+      <Highlight icon={RotateCcw} title={`Cancel up to ${s.cancel_cutoff_hours} h before`} hint="Unpaid ones cancel any time" />
+      <Highlight icon={CalendarDays} title={`Book ${s.max_advance_days} days ahead`} hint="Any free hour, any day" />
+    </Highlights>
   );
 }
 
@@ -68,9 +93,9 @@ async function MyBookingsData() {
 
 function ListSkeleton() {
   return (
-    <div className="grid gap-4" aria-busy="true" aria-label="Loading your bookings">
-      <div className="h-[52px] animate-pulse rounded-full bg-white/70" />
-      {Array.from({ length: 3 }, (_, i) => (
+    <div className="grid gap-4 lg:grid-cols-2" aria-busy="true" aria-label="Loading your bookings">
+      <div className="h-[52px] animate-pulse rounded-full bg-white/70 lg:col-span-2 lg:w-[360px]" />
+      {Array.from({ length: 4 }, (_, i) => (
         <div key={i} className="h-36 animate-pulse rounded-[var(--radius-card)] bg-white/70" />
       ))}
     </div>

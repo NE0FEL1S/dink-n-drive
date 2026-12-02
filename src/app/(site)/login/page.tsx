@@ -1,23 +1,28 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import { Card } from "@/components/ui/card";
+import { AuthSplit } from "@/components/auth-split";
 import { safeNextPath } from "@/lib/safe-next";
 import { LoginForm } from "./login-form";
+import { PageTransition, SmoothSuspense } from "@/components/motion";
 
 export const metadata: Metadata = { title: "Log in" };
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
-    <main className="mx-auto w-full max-w-md px-4 pt-8 pb-[calc(2rem+env(safe-area-inset-bottom))] min-[390px]:px-5 sm:pt-14">
-      <Card className="p-5 sm:p-7">
-        <Suspense fallback={<LoginSkeleton />}>
+    <PageTransition>
+      <AuthSplit
+        eyebrow="Dink n' Drive"
+        title="Welcome to the court."
+        tagline="Your next rally starts here."
+        points={["Your bookings on every device", "Post photos and cheer on the regulars", "Join open play and meet new players"]}
+      >
+        <SmoothSuspense fallback={<LoginSkeleton />}>
           {searchParams.then((params) => {
             const next = safeNextPath(typeof params.next === "string" ? params.next : undefined);
             return <LoginForm next={next} />;
           })}
-        </Suspense>
-      </Card>
-    </main>
+        </SmoothSuspense>
+      </AuthSplit>
+    </PageTransition>
   );
 }
 

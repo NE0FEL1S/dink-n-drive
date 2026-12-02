@@ -70,7 +70,7 @@ export function BookingList(props: {
   return (
     <div className="grid gap-4">
       {props.isGuest && (
-        <p className="rounded-[var(--radius-card)] border border-line bg-white px-4 py-3 text-[15px] text-navy-700 shadow-[var(--shadow-soft)]">
+        <p className="rounded-[var(--radius-card)] border border-line bg-white px-4 py-3 text-[15px] text-navy-700 shadow-[var(--shadow-soft)] lg:w-fit">
           These are the bookings made on <b>this browser</b>.{" "}
           <Link href="/login?next=%2Fmy-bookings" className="-mx-1 rounded-md px-1 py-3.5 font-semibold text-glacier-700 underline underline-offset-4">
             Log in or create an account
@@ -79,7 +79,7 @@ export function BookingList(props: {
         </p>
       )}
 
-      <div role="tablist" aria-label="Bookings" className="grid grid-cols-2 gap-1 rounded-full bg-white p-1 shadow-[var(--shadow-soft)]">
+      <div role="tablist" aria-label="Bookings" className="grid grid-cols-2 gap-1 rounded-full bg-white p-1 shadow-[var(--shadow-soft)] lg:w-[360px]">
         {(
           [
             ["upcoming", `Upcoming (${upcoming.length})`],
@@ -103,7 +103,7 @@ export function BookingList(props: {
       </div>
 
       {shown.length === 0 ? (
-        <div className="rounded-[var(--radius-card)] border border-line bg-white px-5 py-8 text-center shadow-[var(--shadow-soft)]">
+        <div className="rounded-[var(--radius-card)] border border-line bg-white px-5 py-8 text-center shadow-[var(--shadow-soft)] lg:max-w-xl">
           <CalendarPlus className="mx-auto size-8 text-orange-500" aria-hidden="true" />
           <p className="mt-2 font-semibold text-navy-900">{tab === "upcoming" ? "No upcoming games." : "No past bookings yet."}</p>
           {tab === "upcoming" && (
@@ -113,7 +113,7 @@ export function BookingList(props: {
           )}
         </div>
       ) : (
-        <ul className="grid gap-3">
+        <ul className="grid items-start gap-3 lg:grid-cols-2 lg:gap-4">
           {shown.map((b) => (
             <li key={b.id}>
               <BookingCard
