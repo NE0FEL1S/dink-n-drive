@@ -248,10 +248,10 @@ export function BookingFlow({ settings, today, nowMs, initialTaken, variant, acc
                       className={
                         "flex h-14 w-full touch-manipulation items-center justify-between gap-3 border px-4 text-left transition-colors duration-150 " +
                         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/60 focus-visible:ring-offset-1 " +
-                        (joinTop ? "rounded-t-none border-t-orange-700/40 " : "rounded-t-[var(--radius-control)] ") +
+                        (joinTop ? "rounded-t-none border-t-orange-600/30 " : "rounded-t-[var(--radius-control)] ") +
                         (joinBottom ? "rounded-b-none " : "rounded-b-[var(--radius-control)] ") +
                         (selected
-                          ? "border-orange-600 bg-orange-600 text-white active:bg-orange-700"
+                          ? "border-orange-500 bg-orange-400 text-white active:bg-orange-500"
                           : free
                             ? "border-line bg-white text-navy-900 hover:border-orange-500/50 hover:bg-orange-50 active:bg-orange-50"
                             : "cursor-not-allowed border-ice-100 bg-ice-100 text-slate-500")
@@ -451,7 +451,7 @@ function SummaryBar(props: {
           aria-hidden="true"
           className={
             "relative h-7 w-12 shrink-0 rounded-full transition-colors duration-150 peer-focus-visible:ring-2 peer-focus-visible:ring-orange-500/60 " +
-            (paddles ? "bg-orange-600" : "bg-slate-300")
+            (paddles ? "bg-orange-400" : "bg-slate-300")
           }
         >
           <span

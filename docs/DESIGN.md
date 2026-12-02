@@ -22,8 +22,9 @@ Hex values were sampled from palette 2 and adjusted where needed for readable co
 | `slate-500` | `#5B6B82` | Secondary text, captions, labels (5.4:1 on white, 5.1:1 on `ice-50`) |
 | `slate-300` | `#8A97A8` | Disabled text and placeholders only (not for real content) |
 | `orange-500` | `#E8601C` | Accent: headline highlight word, section underline bar, icons, eyebrow text at ≥ 18px. **Not** for small text or button backgrounds (only 3.4:1). |
-| `orange-600` | `#BF4A12` | Primary buttons (white text, 5.0:1), small orange text, links in orange, selected slot fill |
-| `orange-700` | `#9E3D0F` | Primary button pressed state |
+| `orange-400` | `#F2722B` | Selected hour tiles and switches "on" (the middle of the button gradient) |
+| `orange-600` | `#BF4A12` | Small orange text, links in orange, count badges |
+| `orange-700` | `#9E3D0F` | Deep orange accents |
 | `orange-50` | `#FFF3EC` | Orange tint: icon chips, eyebrow pill background, selected-slot tint |
 | `glacier-700` | `#0B4F82` | Secondary accent: info states, "Pending review", links in body text (8.5:1) |
 | `glacier-50` | `#E6F0F8` | Info tint backgrounds |
@@ -95,7 +96,7 @@ Mobile type scale:
 ## 4. Components
 
 **Buttons**
-- Primary: `orange-600` fill, white 16 px semibold text, pill shape, **min height 48 px**, full width on phones. Pressed: `orange-700` plus a slight scale (0.98). Only one primary button per screen.
+- Primary: the landing page's light orange gradient (`btn-grad`: #FB8C47 → #EC6620, white 800-weight text with a soft text shadow, a white/40 border and an orange glow), pill shape, **min height 48 px**, full width on phones. Hover brightens it, pressed darkens it slightly plus a small scale (0.98). The same look on every page, admin included (changed 2026-12-02 so all orange buttons match). Only one primary button per screen.
 - Secondary: white fill, 1 px `line` border, `navy-900` text.
 - Ghost/text: `glacier-700` text, no border.
 - Loading state keeps the width and shows a spinner, and the button is disabled to prevent double-submits.
@@ -233,7 +234,7 @@ On phones it's a bottom sheet; on laptops, a centered dialog. `/book` renders th
 - **Date strip:** horizontal, swipeable chips for today plus up to `max_advance_days` (`Tue 18`). The selected chip is filled `navy-900` with white text. A small calendar button opens a full date picker for far dates.
 - **Slot list:** 16 rows, each a 56 px tall tile showing "8:00 AM – 9:00 AM" and a state:
   - Available: white, `line` border, `navy-900` text.
-  - Selected: `orange-600` fill, white text. The tiles in a multi-hour selection join visually (shared edges).
+  - Selected: `orange-400` fill (`orange-500` border), white text. The tiles in a multi-hour selection join visually (shared edges).
   - Taken (or blocked): `ice-100` fill, `slate-500` text, label "Booked". Not tappable.
   - Past: hidden for today, or shown collapsed as "Earlier hours".
   - Interaction: tap a start hour, then tap a later hour to extend the range (or use the "+ 1 hour" / "− 1 hour" buttons in the sticky bar). The selection stops at the next taken hour.
