@@ -13,7 +13,7 @@ import { fetchFeedbackPage } from "@/lib/feedback-feed";
 import { getPublicSettings } from "@/lib/settings";
 import { FeedbackList } from "./feedback-list";
 import { StatusFilter } from "./status-filter";
-import { PageTransition, SmoothSuspense } from "@/components/motion";
+import { PageTransition } from "@/components/motion";
 
 export const metadata: Metadata = { title: "Feedback" };
 
@@ -45,9 +45,9 @@ export default function FeedbackPage({ searchParams }: { searchParams: SearchPar
         </PageHeader>
         <div className="mt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
           <div className="min-w-0">
-            <SmoothSuspense fallback={<FeedbackSkeleton />}>
+            <Suspense fallback={<FeedbackSkeleton />}>
               <FeedbackData searchParams={searchParams} />
-            </SmoothSuspense>
+            </Suspense>
           </div>
           <div className="hidden lg:block">
             <Suspense fallback={null}>

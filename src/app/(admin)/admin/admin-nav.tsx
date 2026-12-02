@@ -54,7 +54,7 @@ export type Badges = {
 export function AdminSidebar({ badges, account }: { badges: Badges; account: ReactNode }) {
   const pathname = usePathname();
   return (
-    <aside style={{ viewTransitionName: "admin-sidebar" }} className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col bg-navy-900 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-white lg:flex">
+    <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col bg-navy-900 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-white lg:flex">
       <div className="flex h-[72px] shrink-0 items-center border-b border-white/10 px-5">
         <Logo tone="light" />
       </div>
@@ -126,7 +126,7 @@ export function AdminTopBar({ badges }: { badges: Badges }) {
   }, [pathname]);
 
   return (
-    <div style={{ viewTransitionName: "admin-topbar" }} className="px-4 pt-6 min-[390px]:px-5 sm:pt-8 lg:sticky lg:top-0 lg:z-20 lg:flex lg:h-[72px] lg:items-center lg:border-b lg:border-line lg:bg-white/90 lg:px-8 lg:pt-0 lg:backdrop-blur-md">
+    <div className="px-4 pt-6 min-[390px]:px-5 sm:pt-8 lg:sticky lg:top-0 lg:z-20 lg:flex lg:h-[72px] lg:items-center lg:border-b lg:border-line lg:bg-white/90 lg:px-8 lg:pt-0 lg:backdrop-blur-md">
       <h1 className="font-display text-[28px] leading-[34px] font-semibold text-navy-900 lg:text-[24px] lg:leading-8">{current.label}</h1>
 
       <nav aria-label="Admin" className="mt-4 lg:hidden">

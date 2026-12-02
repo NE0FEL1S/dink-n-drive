@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { AuthSplit } from "@/components/auth-split";
 import { Eyebrow } from "@/components/ui/card";
 import { isProfileComplete, requireProfile } from "@/lib/auth";
 import { toLocalPhMobile } from "@/lib/phone";
 import { safeNextPath } from "@/lib/safe-next";
 import { ProfileForm } from "./profile-form";
-import { PageTransition, SmoothSuspense } from "@/components/motion";
+import { PageTransition } from "@/components/motion";
 
 export const metadata: Metadata = { title: "Profile" };
 
@@ -18,9 +19,9 @@ export default function ProfilePage({ searchParams }: PageProps<"/profile">) {
         tagline="Fill it in once, book in seconds."
         points={["Prefilled every time you book", "Your name on posts and open play lists", "Your number and email stay private"]}
       >
-        <SmoothSuspense fallback={<ProfileSkeleton />}>
+        <Suspense fallback={<ProfileSkeleton />}>
           <ProfileSection searchParams={searchParams} />
-        </SmoothSuspense>
+        </Suspense>
       </AuthSplit>
     </PageTransition>
   );

@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { AuthSplit } from "@/components/auth-split";
 import { safeNextPath } from "@/lib/safe-next";
 import { LoginForm } from "./login-form";
-import { PageTransition, SmoothSuspense } from "@/components/motion";
+import { PageTransition } from "@/components/motion";
 
 export const metadata: Metadata = { title: "Log in" };
 
@@ -15,12 +16,12 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
         tagline="Your next rally starts here."
         points={["Your bookings on every device", "Post photos and cheer on the regulars", "Join open play and meet new players"]}
       >
-        <SmoothSuspense fallback={<LoginSkeleton />}>
+        <Suspense fallback={<LoginSkeleton />}>
           {searchParams.then((params) => {
             const next = safeNextPath(typeof params.next === "string" ? params.next : undefined);
             return <LoginForm next={next} />;
           })}
-        </SmoothSuspense>
+        </Suspense>
       </AuthSplit>
     </PageTransition>
   );

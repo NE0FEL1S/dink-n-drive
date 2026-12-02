@@ -119,8 +119,8 @@ Mobile type scale:
 
 **Motion between pages** (`src/components/motion.tsx`, CSS at the end of `globals.css`; added 2026-12-02). Uses the browser's View Transitions through React's `<ViewTransition>`:
 - **Page change:** each page's content is wrapped in `PageTransition`. On leaving, it fades out in 140 ms; the new page fades in over 220 ms (80 ms delay) with an 8 px lift. Only on arriving and leaving, so server actions (Approve, Save…), refreshes and filter changes on the same page don't animate the page.
-- **Loading reveal:** `SmoothSuspense` replaces `<Suspense>` wherever the fallback is a skeleton: the skeleton fades out (120 ms) and the content fades in with the same small lift.
-- **Pinned:** the site header, the admin sidebar and the admin title bar have their own `view-transition-name` and no animation, so they never move or flash.
+- **No loading fade:** content that streams in during a page's first load replaces its skeleton directly (no View Transition then: one started while the page was still loading crashed WebKit, the iPhone engine, in testing). Skeletons have the content's shape, so nothing jumps.
+- **Still:** the site header, the admin sidebar and the admin title bar are part of the page's root snapshot, which doesn't animate, so they never move or flash. They have **no** `view-transition-name` of their own: named elements ignore taps while a transition runs, and the menu must stay tappable.
 - Clicks pass through during the fade (`::view-transition { pointer-events: none }`). Browsers without View Transitions switch pages instantly as before; `prefers-reduced-motion` turns all of it off. The landing page (`/`) is not wrapped.
 
 ---

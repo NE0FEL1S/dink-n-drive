@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { connection } from "next/server";
 import { requireOwner } from "@/lib/auth";
 import { manilaDateTime } from "@/lib/format";
@@ -6,7 +7,7 @@ import { gcashQr } from "@/lib/gcash";
 import { createClient } from "@/lib/supabase/server";
 import { GcashQrCard } from "./gcash-qr-card";
 import { SettingsForm } from "./settings-form";
-import { PageTransition, SmoothSuspense } from "@/components/motion";
+import { PageTransition } from "@/components/motion";
 
 export const metadata: Metadata = { title: "Settings · Admin" };
 
@@ -15,9 +16,9 @@ export default function AdminSettingsPage() {
   return (
     <PageTransition>
       <div className="grid gap-6">
-        <SmoothSuspense fallback={<div className="h-96 animate-pulse rounded-[var(--radius-card)] bg-white/70" />}>
+        <Suspense fallback={<div className="h-96 animate-pulse rounded-[var(--radius-card)] bg-white/70" />}>
           <SettingsData />
-        </SmoothSuspense>
+        </Suspense>
       </div>
     </PageTransition>
   );

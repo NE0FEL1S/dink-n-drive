@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { ChevronLeft, ChevronRight, Users } from "lucide-react";
@@ -16,7 +17,7 @@ import { requireOwner } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { CustomerFilters } from "./customer-filters";
 import { CustomerList } from "./customer-list";
-import { PageTransition, SmoothSuspense } from "@/components/motion";
+import { PageTransition } from "@/components/motion";
 
 export const metadata: Metadata = { title: "Customers · Admin" };
 
@@ -30,9 +31,9 @@ export default function AdminCustomersPage({ searchParams }: { searchParams: Sea
   return (
     <PageTransition>
       <div className="grid gap-6">
-        <SmoothSuspense fallback={<CustomersSkeleton />}>
+        <Suspense fallback={<CustomersSkeleton />}>
           <CustomersData searchParams={searchParams} />
-        </SmoothSuspense>
+        </Suspense>
       </div>
     </PageTransition>
   );
