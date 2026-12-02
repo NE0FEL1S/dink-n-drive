@@ -128,6 +128,7 @@ Customers can never change their own role; this SQL step is the only way to crea
 2. Add the three environment variables from `.env.local` for **Production and Preview** (mark `SUPABASE_SECRET_KEY` sensitive).
 3. Deploy. Then **Settings → Deployment Protection → Vercel Authentication: off**, so preview links (staging, PRs) open without a Vercel login. The e2e tests need this.
 4. Supabase → Authentication → URL Configuration → **Redirect URLs**: add `https://dink-n-drive.vercel.app/**` and `https://*-prism-technology.vercel.app/**`. Keep Site URL on `http://localhost:3000` until the Phase 7 launch.
+5. **Region:** `vercel.json` runs the server code in **Singapore (`sin1`)**, next to the Supabase database (`ap-southeast-1`). Vercel's default is Washington, D.C. (`iad1`); there every database query crossed the Pacific (~0.2 s each) and admin pages took 1–4 s to show their content. Keep the two in the same region if either ever moves.
 
 URLs:
 - Production (`main`): https://dink-n-drive.vercel.app
