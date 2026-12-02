@@ -48,3 +48,6 @@ next-env.d.ts
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# portfolio screenshots: full-size PNGs + walkthrough video (WebP copies live in docs/screenshots/)
+/.screenshots/
