@@ -21,8 +21,13 @@ test.describe("Landing teaser", () => {
     await expect(teaser).toContainText("Open play");
     await expect(teaser).toContainText(/\d+ (spots? )?left|Full|going|Join in/);
     await expectNoHorizontalScroll(page);
-    await teaser.click();
-    await expect(page).toHaveURL(/\/open-play\/[0-9a-f-]{36}$/);
-    await expect(page.getByRole("region", { name: "Session" }).filter({ visible: true })).toBeVisible();
+    // The cached teaser can still point at another run's session that was just deleted (a
+    // real cancelled session still opens): if so, wait for the cache and try again.
+    await expect(async () => {
+      await gotoLanding(page);
+      await teaser.click({ timeout: 2_000 });
+      await expect(page).toHaveURL(/\/open-play\/[0-9a-f-]{36}$/);
+      await expect(page.getByRole("region", { name: "Session" }).filter({ visible: true })).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 90_000, intervals: [10_000] });
   });
 });

@@ -17,11 +17,14 @@ function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** Laptop: links in a pill group; the active one is an orange-50 pill (DESIGN §6). */
+/**
+ * Laptop: links in a frosted pill group; the active one is the orange-gradient pill, exactly
+ * like the landing page's nav (DESIGN §6), so every page has the same header.
+ */
 export function DesktopNav() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Main" className="hidden items-center gap-2 rounded-[14px] bg-white/40 p-1 ring-1 ring-white/60 md:flex">
+    <nav aria-label="Main" className="flex items-center gap-2 rounded-[14px] bg-white/[0.36] p-1 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.6)]">
       {NAV_LINKS.map((link) => {
         const active = isActive(pathname, link.href);
         return (
@@ -29,8 +32,8 @@ export function DesktopNav() {
             key={link.href}
             href={link.href}
             aria-current={active ? "page" : undefined}
-            className={`flex h-10 items-center rounded-[10px] px-5 text-[14.5px] font-bold whitespace-nowrap transition-colors ${
-              active ? "bg-orange-50 text-orange-600" : "text-navy-900 hover:bg-white/70 active:bg-white"
+            className={`flex h-[38px] items-center rounded-[10px] px-[18px] text-[14.5px] font-bold whitespace-nowrap transition-colors ${
+              active ? "btn-grad" : "text-navy-900 hover:bg-white/55 active:bg-white/70"
             }`}
           >
             {link.label}

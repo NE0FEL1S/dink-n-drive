@@ -3,8 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { ArrowLeft, CheckCircle2, Clock3, Hourglass, Info } from "lucide-react";
-import { PageHeader } from "@/components/page-header";
+import { ArrowLeft, CheckCircle2, Clock3, Hourglass, Info, Share2, Trophy, Wallet } from "lucide-react";
+import { Highlight, Highlights, PageHeader } from "@/components/page-header";
 import { ButtonLink } from "@/components/ui/button";
 import { getProfile, isProfileComplete } from "@/lib/auth";
 import { dayLabel, nowMs, rangeLabel } from "@/lib/booking-time";
@@ -30,7 +30,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  */
 export default function OpenPlaySessionPage({ params }: { params: Params }) {
   return (
-    <main className="mx-auto w-full max-w-xl px-4 pt-8 pb-12 min-[390px]:px-5 sm:pt-12">
+    <main className="mx-auto w-full max-w-xl px-4 pt-8 pb-12 min-[390px]:px-5 sm:pt-12 lg:max-w-7xl">
       <Suspense fallback={<SessionSkeleton />}>
         <SessionData params={params} />
       </Suspense>
@@ -58,7 +58,23 @@ async function SessionData({ params }: { params: Params }) {
 
   return (
     <div className="grid gap-6">
-      <PageHeader eyebrow="Open play" title={dayLabel(session.day)} />
+      <PageHeader
+        eyebrow="Open play"
+        title={dayLabel(session.day)}
+        tagline={`${rangeLabel(session.startHour, session.endHour)} · ${LEVEL_LABELS[session.level]}`}
+        highlights={
+          <Highlights>
+            <Highlight icon={Wallet} title={`${peso(session.fee)} per player`} hint="Pay by GCash to hold your spot" />
+            <Highlight icon={Trophy} title={LEVEL_LABELS[session.level]} hint="Skill level for this session" />
+            <Highlight icon={Share2} title="Bring a friend" hint="Share this page with them" />
+          </Highlights>
+        }
+      >
+        Doubles with whoever shows up, partners rotated through. Join below and see who&apos;s going.
+      </PageHeader>
+
+      {/* laptops: the session beside who's going */}
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
 
       <section
         aria-label="Session"
@@ -114,6 +130,7 @@ async function SessionData({ params }: { params: Params }) {
           <p className="text-sm text-slate-500">Players show here once the owner confirms their payment. Only first names and initials are shown.</p>
         </section>
       )}
+      </div>
     </div>
   );
 }
