@@ -83,9 +83,21 @@ jobs:
           E2E_BASE_URL: ${{ env.STAGING_URL }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          # A known run id, so the cleanup step below can find this run's test data.
+          E2E_RUN_ID: gh${{ github.run_id }}x${{ github.run_attempt }}
         run: |
           echo "Testing ${E2E_BASE_URL}"
           npx playwright test
+
+      # A newer push cancels this run before Playwright's teardown deletes its test data;
+      # left behind, its claimed days filled the booking window for the next run.
+      - name: Clean up test data (cancelled run)
+        if: cancelled()
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          E2E_RUN_ID: gh${{ github.run_id }}x${{ github.run_attempt }}
+        run: npx tsx e2e/cleanup-run.ts
 
       - name: Upload report
         if: failure()
