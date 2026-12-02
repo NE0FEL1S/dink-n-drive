@@ -54,12 +54,12 @@ export type Badges = {
 export function AdminSidebar({ badges, account }: { badges: Badges; account: ReactNode }) {
   const pathname = usePathname();
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-[264px] flex-col bg-navy-900 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-white lg:flex">
+    <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col bg-navy-900 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-white lg:flex">
       <div className="flex h-[72px] shrink-0 items-center border-b border-white/10 px-5">
         <Logo tone="light" />
       </div>
-      <nav aria-label="Admin" className="grid flex-1 content-start gap-1.5 overflow-y-auto px-3 py-5 [scrollbar-width:thin]">
-        <p className="px-3.5 pb-2 text-[13px] font-semibold tracking-[0.08em] text-white/55 uppercase">Admin</p>
+      <nav aria-label="Admin" className="grid flex-1 content-start gap-1 overflow-y-auto px-3 py-4 [scrollbar-width:thin]">
+        <p className="px-3 pb-2 text-xs font-semibold tracking-[0.08em] text-white/55 uppercase">Admin</p>
         {SECTIONS.map((s) => {
           const active = isActive(pathname, s.href);
           const Icon = s.icon;
@@ -69,12 +69,12 @@ export function AdminSidebar({ badges, account }: { badges: Badges; account: Rea
               href={s.href}
               aria-current={active ? "page" : undefined}
               className={
-                "relative flex min-h-[52px] items-center gap-3.5 rounded-[var(--radius-control)] px-3.5 text-[16.5px] font-semibold transition-colors duration-150 " +
+                "relative flex min-h-[46px] items-center gap-3 rounded-[var(--radius-control)] px-3 text-[15.5px] font-semibold transition-colors duration-150 " +
                 (active ? "bg-white/[0.09] text-white" : "text-white/75 hover:bg-white/[0.05] hover:text-white active:bg-white/[0.08]")
               }
             >
               {active && <span className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-orange-500" aria-hidden="true" />}
-              <Icon className={`size-[22px] ${active ? "text-orange-500" : "text-white/60"}`} aria-hidden="true" />
+              <Icon className={`size-5 ${active ? "text-orange-500" : "text-white/60"}`} aria-hidden="true" />
               {s.label}
               {s.badge && <span className="ml-auto">{badges[s.badge]}</span>}
             </Link>
@@ -84,9 +84,9 @@ export function AdminSidebar({ badges, account }: { badges: Badges; account: Rea
       <div className="grid shrink-0 gap-1 border-t border-white/10 px-3 py-3">
         <Link
           href="/"
-          className="flex min-h-[52px] items-center gap-3.5 rounded-[var(--radius-control)] px-3.5 text-[16.5px] font-semibold text-white/75 transition-colors duration-150 hover:bg-white/[0.05] hover:text-white"
+          className="flex min-h-[46px] items-center gap-3 rounded-[var(--radius-control)] px-3 text-[15.5px] font-semibold text-white/75 transition-colors duration-150 hover:bg-white/[0.05] hover:text-white"
         >
-          <House className="size-[22px] text-white/60" aria-hidden="true" />
+          <House className="size-5 text-white/60" aria-hidden="true" />
           Back to the site
         </Link>
         {account}

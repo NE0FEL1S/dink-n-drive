@@ -37,7 +37,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="flex flex-1 flex-col bg-ice-50 lg:pl-[264px]">
+    <div className="flex flex-1 flex-col bg-ice-50 lg:pl-[248px]">
       <AdminSidebar
         badges={badges}
         account={
