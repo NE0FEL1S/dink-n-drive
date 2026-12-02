@@ -64,7 +64,7 @@ export function FeedbackInbox({ view, items: initial, courtName }: { view: Feedb
           <p className="mt-1 text-[15px] text-slate-500">New feedback shows up under Open, newest first.</p>
         </div>
       ) : (
-        <ul className="grid grid-cols-[minmax(0,1fr)] gap-3">
+        <ul className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 xl:grid-cols-2 3xl:grid-cols-3">
           {items.map((item) => (
             <li key={item.id}>
               <InboxCard

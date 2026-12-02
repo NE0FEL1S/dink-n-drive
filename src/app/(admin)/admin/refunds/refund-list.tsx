@@ -65,13 +65,14 @@ const articleClass = "grid gap-4 rounded-[var(--radius-card)] border border-line
  */
 export function RefundList({ view, items, declined, searched }: { view: RefundView; items: RefundItem[]; declined: RefundItem[]; searched: boolean }) {
   const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
+  // hidden per view ("requests:<id>"): a refund hidden after "Approve" shows again under To refund
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [approving, setApproving] = useState<RefundItem | null>(null);
   const [declining, setDeclining] = useState<RefundItem | null>(null);
   const [viewing, setViewing] = useState<RefundItem | null>(null);
-  const shown = items.filter((i) => !hidden.has(i.id));
+  const shown = items.filter((i) => !hidden.has(`${view}:${i.id}`));
 
-  const hide = (id: string) => setHidden((h) => new Set(h).add(id));
+  const hide = (id: string) => setHidden((h) => new Set(h).add(`${view}:${id}`));
   const dismiss = useCallback(() => setNotice(null), []);
   const fail = (item: RefundItem, text: string, stale?: boolean) => {
     if (stale) hide(item.id);
@@ -89,9 +90,9 @@ export function RefundList({ view, items, declined, searched }: { view: RefundVi
       {shown.length === 0 ? (
         <EmptyState view={view} searched={searched} />
       ) : (
-        <ul className="grid grid-cols-[minmax(0,1fr)] gap-4">
+        <ul className={`grid grid-cols-[minmax(0,1fr)] items-start gap-4 ${view === "done" ? "lg:grid-cols-2 3xl:grid-cols-3" : "min-[1700px]:grid-cols-2"}`}>
           {shown.map((item) => (
-            <li key={item.id}>
+            <li key={item.id} className="@container">
               {view === "requests" ? (
                 <RequestCard item={item} onApprove={() => setApproving(item)} onDecline={() => setDeclining(item)} />
               ) : view === "send" ? (
@@ -116,7 +117,7 @@ export function RefundList({ view, items, declined, searched }: { view: RefundVi
           <h2 id="declined-title" className="px-1 text-[17px] font-bold text-navy-900">
             Declined requests <span className="text-sm font-semibold text-slate-500">(latest {declined.length})</span>
           </h2>
-          <ul className="grid grid-cols-[minmax(0,1fr)] gap-3">
+          <ul className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 lg:grid-cols-2 3xl:grid-cols-3">
             {declined.map((item) => (
               <li key={item.id}>
                 <DeclinedCard item={item} />
@@ -264,7 +265,7 @@ function MoneyRow({ label, value, strong }: { label: string; value: string; stro
 
 function RequestCard({ item, onApprove, onDecline }: { item: RefundItem; onApprove: () => void; onDecline: () => void }) {
   return (
-    <article aria-label={`Request ${item.ref}`} className={`${articleClass} md:grid-cols-2 md:gap-x-6`}>
+    <article aria-label={`Request ${item.ref}`} className={`${articleClass} @2xl:grid-cols-2 @2xl:gap-x-6`}>
       <div className="grid content-start gap-4">
         <BookingLines item={item} aside={<p className="text-sm text-slate-500">Asked {item.requested}</p>} />
         <Customer item={item} />
@@ -292,7 +293,7 @@ function RequestCard({ item, onApprove, onDecline }: { item: RefundItem; onAppro
           </p>
         )}
 
-        <div className="grid grid-cols-2 gap-3 md:mt-auto">
+        <div className="grid grid-cols-2 gap-3 @2xl:mt-auto">
           <Button variant="secondary" className={dangerButton} onClick={onDecline}>
             Decline
           </Button>
@@ -530,7 +531,7 @@ function SendCard({ item, onDone, onError }: { item: RefundItem; onDone: () => v
   }
 
   return (
-    <article aria-label={`Refund ${item.ref}`} className={`${articleClass} md:grid-cols-2 md:gap-x-6`}>
+    <article aria-label={`Refund ${item.ref}`} className={`${articleClass} @2xl:grid-cols-2 @2xl:gap-x-6`}>
       <div className="grid content-start gap-4">
         <BookingLines
           item={item}

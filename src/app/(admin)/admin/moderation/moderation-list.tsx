@@ -39,7 +39,7 @@ export function ModerationList({ view, items: initial }: { view: ModerationView;
           <p className="mt-1 text-[15px] text-slate-500">New ones show up here, newest first.</p>
         </div>
       ) : (
-        <ul className="grid grid-cols-[minmax(0,1fr)] gap-3">
+        <ul className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 xl:grid-cols-2 3xl:grid-cols-3">
           {items.map((item) => (
             <li key={item.id}>
               <article

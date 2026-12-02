@@ -120,7 +120,7 @@ export function OpenPlayAdmin({ view, counts, sessions, today, openHour, closeHo
           </div>
         </div>
       ) : (
-        <ul className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-2">
+        <ul className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-2 3xl:grid-cols-3">
           {sessions.map((s) => (
             <li key={s.id}>
               <SessionCard session={s} past={view === "past"} onEdit={() => setEditing(s)} onCancel={() => setCancelling(s)} />

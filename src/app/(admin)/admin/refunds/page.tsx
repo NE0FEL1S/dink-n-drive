@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { PageHeader } from "@/components/page-header";
 import { one } from "@/lib/admin-period";
 import { sentLabel } from "@/lib/admin-time";
 import { requireOwner } from "@/lib/auth";
@@ -37,7 +36,6 @@ const VIEWS: { key: RefundView; label: string }[] = [
 export default function AdminRefundsPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <div className="grid gap-6">
-      <PageHeader eyebrow="Admin" title="Refunds" />
       <Suspense fallback={<RefundsSkeleton />}>
         <RefundsData searchParams={searchParams} />
       </Suspense>
@@ -199,8 +197,9 @@ async function RefundsData({ searchParams }: { searchParams: SearchParams }) {
 
       {view === "done" && <RefundSearch q={q} total={matches.length} all={allDone.length} />}
 
-      {/* keyed by view: a refund hidden after "Approve" must show again under To refund */}
-      <RefundList key={`${view}-${q}-${page}`} view={view} items={items} declined={declinedItems} searched={!!q} />
+      {/* not keyed by view: approving the last request switches this page to To refund, and the
+          "Send ₱… to …" message must stay on screen (hidden cards are tracked per view) */}
+      <RefundList key={`${q}-${page}`} view={view} items={items} declined={declinedItems} searched={!!q} />
 
       {view === "done" && pages > 1 && (
         <nav aria-label="Pages" className="flex items-center justify-between gap-3">

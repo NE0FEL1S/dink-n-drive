@@ -86,7 +86,7 @@ export function GcashQrCard({ current }: { current: string | null }) {
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
         <figure className="grid gap-2">
           <figcaption className="text-sm font-semibold text-navy-900">Now</figcaption>
           {current ? (

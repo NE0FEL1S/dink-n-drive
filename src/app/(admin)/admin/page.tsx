@@ -3,7 +3,6 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { BarChart3, CheckCircle2, Wallet } from "lucide-react";
-import { PageHeader } from "@/components/page-header";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getPendingReviewCount } from "@/lib/admin";
@@ -25,7 +24,6 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 export default function AdminOverviewPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <div className="grid gap-6">
-      <PageHeader eyebrow="Admin" title="Overview" />
       <Suspense fallback={<div className="h-32 animate-pulse rounded-[var(--radius-card)] bg-white/70" />}>
         <PaymentsCallout />
       </Suspense>

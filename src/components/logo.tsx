@@ -17,15 +17,19 @@ export function LogoMark({ className = "size-9", gradientId = "dnd-logo-tile" }:
   );
 }
 
-export function Logo() {
+/** `tone="light"`: white text for dark backgrounds (the admin sidebar). */
+export function Logo({ tone = "dark" }: { tone?: "dark" | "light" }) {
+  const light = tone === "light";
   return (
-    <Link href="/" aria-label="Dink n' Drive home" className="flex min-h-12 items-center gap-2 text-navy-900 sm:gap-2.5">
+    <Link href="/" aria-label="Dink n' Drive home" className={`flex min-h-12 items-center gap-2 sm:gap-2.5 ${light ? "text-white" : "text-navy-900"}`}>
       <LogoMark className="size-8 sm:size-9" />
       <span className="grid leading-none">
         <b className="font-display text-[17px] font-bold tracking-[-0.02em] whitespace-nowrap sm:text-[19px]">
-          Dink <em className="px-px font-semibold text-orange-600">n&apos;</em> Drive
+          Dink <em className={`px-px font-semibold ${light ? "text-orange-500" : "text-orange-600"}`}>n&apos;</em> Drive
         </b>
-        <small className="mt-1 text-[8.5px] font-extrabold tracking-[0.16em] whitespace-nowrap text-navy-700/85 uppercase sm:text-[9.5px] sm:tracking-[0.2em]">
+        <small
+          className={`mt-1 text-[8.5px] font-extrabold tracking-[0.16em] whitespace-nowrap uppercase sm:text-[9.5px] sm:tracking-[0.2em] ${light ? "text-white/70" : "text-navy-700/85"}`}
+        >
           Pickleball · Luyang
         </small>
       </span>
