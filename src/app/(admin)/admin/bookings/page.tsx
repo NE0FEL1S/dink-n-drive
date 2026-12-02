@@ -3,7 +3,6 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { CalendarOff, ChevronLeft, ChevronRight, Download } from "lucide-react";
-import { PageHeader } from "@/components/page-header";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cleanSearch, loadAdminBookings, PAGE_SIZE, parseStatusFilter } from "@/lib/admin-bookings";
@@ -23,7 +22,6 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 export default function AdminBookingsPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <div className="grid gap-6">
-      <PageHeader eyebrow="Admin" title="Bookings" />
       <Suspense fallback={<div className="h-64 animate-pulse rounded-[var(--radius-card)] bg-white/70" />}>
         <BookingsData searchParams={searchParams} />
       </Suspense>

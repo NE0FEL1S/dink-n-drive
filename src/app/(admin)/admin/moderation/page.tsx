@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { PageHeader } from "@/components/page-header";
 import { one } from "@/lib/admin-period";
 import { sentLabel } from "@/lib/admin-time";
 import { requireOwner } from "@/lib/auth";
@@ -25,7 +24,6 @@ const PAGE_SIZE = 20;
 export default function AdminModerationPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <div className="grid gap-6">
-      <PageHeader eyebrow="Admin" title="Moderation" />
       <Suspense fallback={<ModerationSkeleton />}>
         <ModerationData searchParams={searchParams} />
       </Suspense>

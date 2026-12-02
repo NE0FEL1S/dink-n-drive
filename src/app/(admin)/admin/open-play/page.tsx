@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { PageHeader } from "@/components/page-header";
 import { one } from "@/lib/admin-period";
 import { requireOwner } from "@/lib/auth";
 import { manilaDay, nowMs } from "@/lib/booking-time";
@@ -24,7 +23,6 @@ const PAST_PAGE = 20;
 export default function AdminOpenPlayPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <div className="grid gap-6">
-      <PageHeader eyebrow="Admin" title="Open Play" />
       <Suspense fallback={<OpenPlaySkeleton />}>
         <OpenPlayData searchParams={searchParams} />
       </Suspense>

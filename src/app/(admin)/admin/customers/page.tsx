@@ -3,7 +3,6 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { ChevronLeft, ChevronRight, Users } from "lucide-react";
-import { PageHeader } from "@/components/page-header";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -30,7 +29,6 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 export default function AdminCustomersPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <div className="grid gap-6">
-      <PageHeader eyebrow="Admin" title="Customers" />
       <Suspense fallback={<CustomersSkeleton />}>
         <CustomersData searchParams={searchParams} />
       </Suspense>

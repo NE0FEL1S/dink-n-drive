@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { PageHeader } from "@/components/page-header";
 import { requireOwner } from "@/lib/auth";
 import { manilaDateTime } from "@/lib/format";
 import { gcashQr } from "@/lib/gcash";
@@ -15,7 +14,6 @@ export const metadata: Metadata = { title: "Settings · Admin" };
 export default function AdminSettingsPage() {
   return (
     <div className="grid gap-6">
-      <PageHeader eyebrow="Admin" title="Settings" />
       <Suspense fallback={<div className="h-96 animate-pulse rounded-[var(--radius-card)] bg-white/70" />}>
         <SettingsData />
       </Suspense>
@@ -44,7 +42,7 @@ async function SettingsData() {
 
   const lastChange = `Last changed ${manilaDateTime(s.updated_at)}${s.editor?.full_name ? ` by ${s.editor.full_name}` : ""}.`;
   return (
-    <div className="grid gap-6">
+    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
       <SettingsForm
         initial={{
           court_name: s.court_name,

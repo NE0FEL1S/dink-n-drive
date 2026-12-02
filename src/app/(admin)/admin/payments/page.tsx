@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { PageHeader } from "@/components/page-header";
 import { AWAITING_PAYMENT_REVIEW } from "@/lib/admin";
 import { requireOwner } from "@/lib/auth";
 import { sentLabel } from "@/lib/admin-time";
@@ -26,7 +25,6 @@ const PROOF_URL_SECONDS = 60 * 60;
 export default function AdminPaymentsPage() {
   return (
     <div className="grid gap-6">
-      <PageHeader eyebrow="Admin" title="Payments" />
       <Suspense fallback={<QueueSkeleton />}>
         <PaymentsData />
       </Suspense>

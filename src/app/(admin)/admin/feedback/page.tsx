@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { PageHeader } from "@/components/page-header";
 import { one } from "@/lib/admin-period";
 import { sentLabel } from "@/lib/admin-time";
 import { requireOwner } from "@/lib/auth";
@@ -34,7 +33,6 @@ const href = (view: View, page = 1) => `/admin/feedback?status=${view}${page > 1
 export default function AdminFeedbackPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <div className="grid gap-6">
-      <PageHeader eyebrow="Admin" title="Feedback" />
       <Suspense fallback={<InboxSkeleton />}>
         <InboxData searchParams={searchParams} />
       </Suspense>
