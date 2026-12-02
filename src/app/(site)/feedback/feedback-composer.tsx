@@ -112,7 +112,7 @@ export function FeedbackComposer({ me, onSent }: { me: { name: string }; onSent:
           aria-hidden="true"
           className={
             "mt-px grid size-6 shrink-0 place-items-center rounded-[7px] border-2 transition-colors duration-150 peer-focus-visible:ring-2 peer-focus-visible:ring-orange-500/60 " +
-            (anonymous ? "border-orange-600 bg-orange-600 text-white" : "border-slate-300 bg-white")
+            (anonymous ? "border-orange-400 bg-orange-400 text-white" : "border-slate-300 bg-white")
           }
         >
           {anonymous && <Check className="size-4" strokeWidth={3} />}
