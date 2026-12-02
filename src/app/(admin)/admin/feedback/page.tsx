@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import { Suspense } from "react";
 import { one } from "@/lib/admin-period";
 import { sentLabel } from "@/lib/admin-time";
 import { requireOwner } from "@/lib/auth";
@@ -11,6 +10,7 @@ import { toLocalPhMobile } from "@/lib/phone";
 import { getPublicSettings } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 import { FeedbackInbox, type InboxItem } from "./feedback-inbox";
+import { PageTransition, SmoothSuspense } from "@/components/motion";
 
 export const metadata: Metadata = { title: "Feedback · Admin" };
 
@@ -32,11 +32,13 @@ const href = (view: View, page = 1) => `/admin/feedback?status=${view}${page > 1
  */
 export default function AdminFeedbackPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <div className="grid gap-6">
-      <Suspense fallback={<InboxSkeleton />}>
-        <InboxData searchParams={searchParams} />
-      </Suspense>
-    </div>
+    <PageTransition>
+      <div className="grid gap-6">
+        <SmoothSuspense fallback={<InboxSkeleton />}>
+          <InboxData searchParams={searchParams} />
+        </SmoothSuspense>
+      </div>
+    </PageTransition>
   );
 }
 
@@ -169,10 +171,10 @@ function PageLink({ href: to, children }: { href: string | null; children: React
 
 function InboxSkeleton() {
   return (
-    <div className="grid gap-4" aria-busy="true" aria-label="Loading feedback">
-      <div className="h-[52px] animate-pulse rounded-full bg-white/70 sm:w-[420px]" />
-      {Array.from({ length: 3 }, (_, i) => (
-        <div key={i} className="h-40 animate-pulse rounded-[var(--radius-card)] bg-white/70" />
+    <div className="grid items-start gap-4 xl:grid-cols-2 3xl:grid-cols-3" aria-busy="true" aria-label="Loading feedback">
+      <div className="col-span-full h-[52px] animate-pulse rounded-full bg-white/70 sm:w-[420px]" />
+      {Array.from({ length: 4 }, (_, i) => (
+        <div key={i} className="h-72 animate-pulse rounded-[var(--radius-card)] bg-white/70" />
       ))}
     </div>
   );

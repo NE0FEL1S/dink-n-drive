@@ -11,6 +11,7 @@ import { getPublicSettings } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 import { BookingList } from "./booking-list";
 import { OpenPlaySection } from "./open-play-section";
+import { PageTransition, SmoothSuspense } from "@/components/motion";
 
 export const metadata: Metadata = { title: "My bookings" };
 
@@ -23,25 +24,27 @@ export const metadata: Metadata = { title: "My bookings" };
  */
 export default function MyBookingsPage() {
   return (
-    <main className="mx-auto w-full max-w-xl px-4 pt-8 pb-[calc(2rem+env(safe-area-inset-bottom))] min-[390px]:px-5 sm:pt-12 lg:max-w-7xl">
-      <PageHeader
-        eyebrow="Your games"
-        title="My bookings"
-        tagline="Your court time, all in one place."
-        highlights={
-          <Suspense fallback={null}>
-            <BookingHighlights />
-          </Suspense>
-        }
-      >
-        Upcoming games, payments to finish and past bookings. Pay, cancel or ask for a refund right here.
-      </PageHeader>
-      <div className="mt-6">
-        <Suspense fallback={<ListSkeleton />}>
-          <MyBookingsData />
-        </Suspense>
-      </div>
-    </main>
+    <PageTransition>
+      <main className="mx-auto w-full max-w-xl px-4 pt-8 pb-[calc(2rem+env(safe-area-inset-bottom))] min-[390px]:px-5 sm:pt-12 lg:max-w-7xl">
+        <PageHeader
+          eyebrow="Your games"
+          title="My bookings"
+          tagline="Your court time, all in one place."
+          highlights={
+            <Suspense fallback={null}>
+              <BookingHighlights />
+            </Suspense>
+          }
+        >
+          Upcoming games, payments to finish and past bookings. Pay, cancel or ask for a refund right here.
+        </PageHeader>
+        <div className="mt-6">
+          <SmoothSuspense fallback={<ListSkeleton />}>
+            <MyBookingsData />
+          </SmoothSuspense>
+        </div>
+      </main>
+    </PageTransition>
   );
 }
 

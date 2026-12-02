@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import { Suspense } from "react";
 import { one } from "@/lib/admin-period";
 import { sentLabel } from "@/lib/admin-time";
 import { requireOwner } from "@/lib/auth";
@@ -9,6 +8,7 @@ import { nowMs } from "@/lib/booking-time";
 import { communityPhotoUrl } from "@/lib/community";
 import { createClient } from "@/lib/supabase/server";
 import { ModerationList, type ModerationItem, type ModerationView } from "./moderation-list";
+import { PageTransition, SmoothSuspense } from "@/components/motion";
 
 export const metadata: Metadata = { title: "Moderation · Admin" };
 
@@ -23,11 +23,13 @@ const PAGE_SIZE = 20;
  */
 export default function AdminModerationPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <div className="grid gap-6">
-      <Suspense fallback={<ModerationSkeleton />}>
-        <ModerationData searchParams={searchParams} />
-      </Suspense>
-    </div>
+    <PageTransition>
+      <div className="grid gap-6">
+        <SmoothSuspense fallback={<ModerationSkeleton />}>
+          <ModerationData searchParams={searchParams} />
+        </SmoothSuspense>
+      </div>
+    </PageTransition>
   );
 }
 
@@ -165,10 +167,10 @@ function PageLink({ href, children }: { href: string | null; children: React.Rea
 
 function ModerationSkeleton() {
   return (
-    <div className="grid gap-4" aria-busy="true" aria-label="Loading posts">
-      <div className="h-[52px] animate-pulse rounded-full bg-white/70 sm:w-[320px]" />
-      {Array.from({ length: 3 }, (_, i) => (
-        <div key={i} className="h-32 animate-pulse rounded-[var(--radius-card)] bg-white/70" />
+    <div className="grid items-start gap-4 xl:grid-cols-2 3xl:grid-cols-3" aria-busy="true" aria-label="Loading posts">
+      <div className="col-span-full h-[52px] animate-pulse rounded-full bg-white/70 sm:w-[320px]" />
+      {Array.from({ length: 4 }, (_, i) => (
+        <div key={i} className="h-56 animate-pulse rounded-[var(--radius-card)] bg-white/70" />
       ))}
     </div>
   );

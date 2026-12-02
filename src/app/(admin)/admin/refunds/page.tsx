@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import { Suspense } from "react";
 import { one } from "@/lib/admin-period";
 import { sentLabel } from "@/lib/admin-time";
 import { requireOwner } from "@/lib/auth";
@@ -11,6 +10,7 @@ import { LEVEL_LABELS, sessionTime } from "@/lib/open-play";
 import { toLocalPhMobile } from "@/lib/phone";
 import { createClient } from "@/lib/supabase/server";
 import { RefundList, RefundSearch, type RefundItem, type RefundView } from "./refund-list";
+import { PageTransition, SmoothSuspense } from "@/components/motion";
 
 export const metadata: Metadata = { title: "Refunds · Admin" };
 
@@ -35,11 +35,13 @@ const VIEWS: { key: RefundView; label: string }[] = [
  */
 export default function AdminRefundsPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <div className="grid gap-6">
-      <Suspense fallback={<RefundsSkeleton />}>
-        <RefundsData searchParams={searchParams} />
-      </Suspense>
-    </div>
+    <PageTransition>
+      <div className="grid gap-6">
+        <SmoothSuspense fallback={<RefundsSkeleton />}>
+          <RefundsData searchParams={searchParams} />
+        </SmoothSuspense>
+      </div>
+    </PageTransition>
   );
 }
 
