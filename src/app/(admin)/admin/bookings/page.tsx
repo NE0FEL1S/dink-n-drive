@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { CalendarOff, ChevronLeft, ChevronRight, Download } from "lucide-react";
@@ -12,7 +13,7 @@ import { createClient } from "@/lib/supabase/server";
 import { AdminFilters } from "../admin-filters";
 import { BlockHoursButton } from "./block-hours";
 import { BookingsTable } from "./bookings-table";
-import { PageTransition, SmoothSuspense } from "@/components/motion";
+import { PageTransition } from "@/components/motion";
 
 export const metadata: Metadata = { title: "Bookings · Admin" };
 
@@ -23,9 +24,9 @@ export default function AdminBookingsPage({ searchParams }: { searchParams: Sear
   return (
     <PageTransition>
       <div className="grid gap-6">
-        <SmoothSuspense fallback={<div className="h-64 animate-pulse rounded-[var(--radius-card)] bg-white/70" />}>
+        <Suspense fallback={<div className="h-64 animate-pulse rounded-[var(--radius-card)] bg-white/70" />}>
           <BookingsData searchParams={searchParams} />
-        </SmoothSuspense>
+        </Suspense>
       </div>
     </PageTransition>
   );

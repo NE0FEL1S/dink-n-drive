@@ -11,7 +11,7 @@ import { getPublicSettings } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 import { BookingList } from "./booking-list";
 import { OpenPlaySection } from "./open-play-section";
-import { PageTransition, SmoothSuspense } from "@/components/motion";
+import { PageTransition } from "@/components/motion";
 
 export const metadata: Metadata = { title: "My bookings" };
 
@@ -39,9 +39,9 @@ export default function MyBookingsPage() {
           Upcoming games, payments to finish and past bookings. Pay, cancel or ask for a refund right here.
         </PageHeader>
         <div className="mt-6">
-          <SmoothSuspense fallback={<ListSkeleton />}>
+          <Suspense fallback={<ListSkeleton />}>
             <MyBookingsData />
-          </SmoothSuspense>
+          </Suspense>
         </div>
       </main>
     </PageTransition>

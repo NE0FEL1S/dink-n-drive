@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { one } from "@/lib/admin-period";
@@ -8,7 +9,7 @@ import { nowMs } from "@/lib/booking-time";
 import { communityPhotoUrl } from "@/lib/community";
 import { createClient } from "@/lib/supabase/server";
 import { ModerationList, type ModerationItem, type ModerationView } from "./moderation-list";
-import { PageTransition, SmoothSuspense } from "@/components/motion";
+import { PageTransition } from "@/components/motion";
 
 export const metadata: Metadata = { title: "Moderation · Admin" };
 
@@ -25,9 +26,9 @@ export default function AdminModerationPage({ searchParams }: { searchParams: Se
   return (
     <PageTransition>
       <div className="grid gap-6">
-        <SmoothSuspense fallback={<ModerationSkeleton />}>
+        <Suspense fallback={<ModerationSkeleton />}>
           <ModerationData searchParams={searchParams} />
-        </SmoothSuspense>
+        </Suspense>
       </div>
     </PageTransition>
   );

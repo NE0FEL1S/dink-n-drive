@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { hourWords, peso } from "@/lib/format";
 import { getPublicSettings } from "@/lib/settings";
 import { BookingData, BookingSkeleton, BookingSubtitle } from "./booking-data";
-import { PageTransition, SmoothSuspense } from "@/components/motion";
+import { PageTransition } from "@/components/motion";
 
 export const metadata: Metadata = { title: "Book the court" };
 
@@ -43,9 +43,9 @@ export default function BookPage() {
               </Suspense>
             </p>
             <div className="mt-5 lg:mt-0">
-              <SmoothSuspense fallback={<BookingSkeleton />}>
+              <Suspense fallback={<BookingSkeleton />}>
                 <BookingData variant="page" />
-              </SmoothSuspense>
+              </Suspense>
             </div>
           </Card>
 
