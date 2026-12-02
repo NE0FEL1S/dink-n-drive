@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { PageHeader } from "@/components/page-header";
+import { EyeOff, Lightbulb, MessagesSquare } from "lucide-react";
+import { Highlight, Highlights, PageHeader } from "@/components/page-header";
+import { SideColumn } from "../community/side-column";
 import { one } from "@/lib/admin-period";
 import { getProfile, isProfileComplete } from "@/lib/auth";
 import { nowMs } from "@/lib/booking-time";
@@ -24,18 +26,42 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 export default function FeedbackPage({ searchParams }: { searchParams: SearchParams }) {
   // Extra bottom padding so the floating + Feedback button never covers the last card.
   return (
-    <main className="mx-auto w-full max-w-xl px-4 pt-8 pb-[calc(6.5rem+env(safe-area-inset-bottom))] min-[390px]:px-5 sm:pt-12">
-      <PageHeader eyebrow="Your voice" title="Feedback">
-        Ideas, issues and praise for the court. The owner replies right here.
+    <main className="mx-auto w-full max-w-xl px-4 pt-8 pb-[calc(6.5rem+env(safe-area-inset-bottom))] min-[390px]:px-5 sm:pt-12 lg:max-w-7xl">
+      <PageHeader
+        eyebrow="Your voice"
+        title="Feedback"
+        tagline="Tell us what would make your game better."
+        highlights={
+          <Highlights>
+            <Highlight icon={Lightbulb} title="Share an idea" hint="Big or small, every one is read" />
+            <Highlight icon={MessagesSquare} title="Public replies" hint="The owner answers right here" />
+            <Highlight icon={EyeOff} title="Stay anonymous" hint="If you'd rather not show your name" />
+          </Highlights>
+        }
+      >
+        Ideas, issues and praise for the court. The owner replies right here, and you can follow what&apos;s being fixed.
       </PageHeader>
-      <div className="mt-6">
-        <Suspense fallback={<FeedbackSkeleton />}>
-          <FeedbackData searchParams={searchParams} />
-        </Suspense>
+      <div className="mt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0">
+          <Suspense fallback={<FeedbackSkeleton />}>
+            <FeedbackData searchParams={searchParams} />
+          </Suspense>
+        </div>
+        <div className="hidden lg:block">
+          <Suspense fallback={null}>
+            <SideColumn rules={FEEDBACK_RULES} />
+          </Suspense>
+        </div>
       </div>
     </main>
   );
 }
+
+const FEEDBACK_RULES = [
+  "Be specific: what happened, and when.",
+  "Keep it kind. Clear facts get things fixed faster.",
+  "The owner's reply shows under your post.",
+];
 
 async function FeedbackData({ searchParams }: { searchParams: SearchParams }) {
   await connection();

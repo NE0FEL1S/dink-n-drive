@@ -107,12 +107,16 @@ async function shot(page: Page, name: string) {
   shots.push(name);
 }
 
-/** Scrolls so this element sits just under the fixed site header. */
-async function top(page: Page, el: ReturnType<Page["locator"]>) {
-  await el.evaluate((node) => {
-    const header = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
-    window.scrollTo({ top: window.scrollY + node.getBoundingClientRect().top - header - 16, behavior: "instant" });
-  });
+/** Scrolls so this element sits just under whatever is pinned at the top (site header, admin title bar). */
+async function top(page: Page, el: ReturnType<Page["locator"]>, gap = 16) {
+  await el.evaluate((node, gap) => {
+    const pinned = [...document.querySelectorAll<HTMLElement>("body *")].filter((e) => {
+      const st = getComputedStyle(e);
+      return (st.position === "sticky" || st.position === "fixed") && e.getBoundingClientRect().top <= 1 && e.offsetWidth > innerWidth / 2;
+    });
+    const header = Math.max(0, ...pinned.map((e) => e.getBoundingClientRect().bottom));
+    window.scrollTo({ top: window.scrollY + node.getBoundingClientRect().top - header - gap, behavior: "instant" });
+  }, gap);
 }
 
 const visible = (page: Page, text: string | RegExp) => page.getByText(text).filter({ visible: true }).first();
@@ -173,14 +177,34 @@ test("desktop screens", async ({ browser }) => {
   const gp = await guest.newPage();
   await landingWithTeaser(gp);
   await shot(gp, "desktop-landing");
+  await gp.goto("/book");
+  await expect(visible(gp, "How it works")).toBeVisible();
+  await shot(gp, "desktop-book");
+  await gp.goto("/login");
+  await expect(visible(gp, "Welcome to the court.")).toBeVisible();
+  await shot(gp, "desktop-login");
   await guest.close();
+
+  // Maria, a member, on the wide customer pages
+  const member = await open(browser, DESKTOP);
+  const mp = await member.newPage();
+  await signIn(mp, demo.players["Maria Santos"], "/community");
+  await expect(visible(mp, "Sunday doubles")).toBeVisible();
+  await shot(mp, "desktop-community");
+  await mp.goto(`/open-play/${demo.openPlayId}`);
+  await expect(mp.getByRole("region", { name: "Who's going" }).filter({ visible: true })).toBeVisible();
+  await shot(mp, "desktop-open-play");
+  await mp.goto("/my-bookings");
+  await expect(visible(mp, "Pending review")).toBeVisible();
+  await shot(mp, "desktop-my-bookings");
+  await member.close();
 
   const ctx = await open(browser, DESKTOP);
   const page = await ctx.newPage();
   const month = `period=custom&from=${addDays(demo.today, -29)}&to=${demo.today}`;
   await signIn(page, demo.owner, `/admin?${month}`);
   await expect(page.getByRole("heading", { name: /^Earnings per (day|week)$/ }).filter({ visible: true })).toBeVisible();
-  await top(page, visible(page, "Total earnings")); // the cards and the chart, past the filters
+  await top(page, visible(page, "Court revenue"), 60); // the summary cards and the chart, past the filters
   await shot(page, "desktop-admin-overview");
 
   await page.goto("/admin/payments");

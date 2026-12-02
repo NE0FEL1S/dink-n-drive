@@ -103,7 +103,8 @@ export function FeedbackList({ status, initialItems, initialHasMore, serverNow, 
       {items.length === 0 ? (
         <EmptyFeedback status={status} viewer={viewer} onCompose={() => setComposing(true)} />
       ) : (
-        <div className="grid gap-4">
+        // laptops (≥1280 px): two per row, like the community feed
+        <div className="grid items-start gap-4 xl:grid-cols-2 xl:items-stretch">
           {items.map((item, i) => (
             <FeedbackCard
               key={item.id}
@@ -129,17 +130,17 @@ export function FeedbackList({ status, initialItems, initialHasMore, serverNow, 
           ))}
 
           {failed && (
-            <p role="alert" className="rounded-[var(--radius-card)] bg-danger-bg px-4 py-3 text-[15px] font-medium text-danger">
+            <p role="alert" className="rounded-[var(--radius-card)] bg-danger-bg px-4 py-3 text-[15px] font-medium text-danger xl:col-span-2">
               We couldn&apos;t load more feedback. Please try again.
             </p>
           )}
           {hasMore ? (
-            <Button variant="secondary" className="w-full" onClick={loadMore} disabled={pending}>
+            <Button variant="secondary" className="w-full xl:col-span-2" onClick={loadMore} disabled={pending}>
               {pending && <Spinner />}
               {pending ? "Loading…" : "Load more feedback"}
             </Button>
           ) : (
-            <p className="py-2 text-center text-sm font-medium text-slate-500">You&apos;re all caught up.</p>
+            <p className="py-2 text-center text-sm font-medium text-slate-500 xl:col-span-2">You&apos;re all caught up.</p>
           )}
         </div>
       )}

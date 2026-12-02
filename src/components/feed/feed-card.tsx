@@ -27,14 +27,15 @@ type Props = {
 };
 
 /**
- * One item in a single-column feed (Community and Feedback; DESIGN §5):
+ * One item in a feed (Community and Feedback; DESIGN §5), one column on phones, two per row on
+ * laptops for Community:
  * white card, author initials + name + time, the text, 0–2 photos, then the footer.
  */
 export function FeedCard({ label, authorName, createdAt, editedAt, meta, nowMs, text, photos, eager, avatar, aside, children, footer }: Props) {
   return (
     <article
       aria-label={label}
-      className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-white shadow-[var(--shadow-soft)]"
+      className="flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-line bg-white shadow-[var(--shadow-soft)]"
     >
       <header className="flex items-center gap-3 px-4 pt-4 min-[390px]:px-5">
         {avatar ?? (
@@ -64,15 +65,19 @@ export function FeedCard({ label, authorName, createdAt, editedAt, meta, nowMs, 
         </p>
       )}
 
-      {photos && photos.length > 0 && (
-        <div className="px-4 pt-3 min-[390px]:px-5">
-          <FeedPhotos photos={photos} authorName={authorName} eager={eager} />
-        </div>
-      )}
+      {/* pinned to the bottom: when cards sit side by side and stretch to the same height,
+          a shorter caption leaves the space above the photo, and photos and footers line up */}
+      <div className="mt-auto">
+        {photos && photos.length > 0 && (
+          <div className="px-4 pt-3 min-[390px]:px-5">
+            <FeedPhotos photos={photos} authorName={authorName} eager={eager} />
+          </div>
+        )}
 
-      {children}
+        {children}
 
-      {footer ?? <div className="h-4" />}
+        {footer ?? <div className="h-4" />}
+      </div>
     </article>
   );
 }

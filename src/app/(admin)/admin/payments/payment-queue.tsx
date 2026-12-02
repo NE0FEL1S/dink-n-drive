@@ -84,7 +84,7 @@ export function PaymentQueue({ items }: { items: PaymentItem[] }) {
           <p className="sr-only" role="status">
             {shown.length} {shown.length === 1 ? "payment" : "payments"} waiting for review
           </p>
-          <div className="grid items-start gap-4 min-[1700px]:grid-cols-2">
+          <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3 3xl:grid-cols-4">
             {shown.map((item) => (
               <PaymentCard
                 key={item.id}
@@ -156,14 +156,14 @@ function PaymentCard({
   const [pending, start] = useTransition();
 
   return (
-    // laid out by the card's own width (@container), so it works in one or two columns
-    <div className="@container">
+    // laid out by the card's own width (@container): wide on tablets, stacked in the laptop grid
+    <div className="@container h-full">
       <article
         aria-label={`Payment ${item.ref}`}
-        className="grid gap-4 rounded-[var(--radius-card)] border border-line bg-white p-4 shadow-[var(--shadow-soft)] min-[390px]:p-5 @2xl:grid-cols-[240px_minmax(0,1fr)] @2xl:gap-x-6 @4xl:grid-cols-[240px_minmax(0,1fr)_220px]"
+        className="grid h-full gap-4 rounded-[var(--radius-card)] border border-line bg-white p-4 shadow-[var(--shadow-soft)] min-[390px]:p-5 lg:grid-rows-[auto_auto_1fr] lg:gap-3 lg:p-4 @2xl:grid-cols-[240px_minmax(0,1fr)] @2xl:gap-x-6 @4xl:grid-cols-[240px_minmax(0,1fr)_220px]"
       >
         {/* details (first on phones, right column on wider screens) */}
-        <div className="grid content-start gap-4 @2xl:col-start-2 @2xl:row-start-1 @4xl:row-span-2">
+        <div className="grid content-start gap-4 lg:gap-3 @2xl:col-start-2 @2xl:row-start-1 @4xl:row-span-2">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <p className="text-[15px] font-bold tracking-[0.02em] text-navy-900">{item.ref}</p>
             {item.sent && <p className="text-sm text-slate-500">Sent {item.sent}</p>}
@@ -197,13 +197,13 @@ function PaymentCard({
             </p>
           </div>
 
-          <div className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] bg-ice-50 px-4 py-3">
+          <div className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] bg-ice-50 px-4 py-3 lg:py-2">
             <p className="text-sm leading-5 font-semibold text-navy-700">
               The receipt
               <br />
               should show
             </p>
-            <p className="font-display text-[28px] leading-8 font-semibold text-navy-900 tabular-nums">{peso(item.total)}</p>
+            <p className="font-display text-[28px] leading-8 font-semibold text-navy-900 tabular-nums lg:text-[24px]">{peso(item.total)}</p>
           </div>
 
           <div className="grid gap-1">
@@ -242,7 +242,7 @@ function PaymentCard({
                 alt={`GCash receipt for ${item.ref}`}
                 loading="lazy"
                 decoding="async"
-                className="h-[420px] w-full object-contain @2xl:h-[400px]"
+                className="h-[420px] w-full object-contain lg:h-[230px] @2xl:h-[400px]"
               />
               <span className="absolute right-2 bottom-2 inline-flex h-9 items-center gap-1.5 rounded-full bg-white/95 px-3 text-sm font-semibold text-navy-900 shadow-[var(--shadow-soft)] group-active:scale-[0.98]">
                 <ExternalLink className="size-4" aria-hidden="true" />
@@ -258,7 +258,7 @@ function PaymentCard({
         </div>
 
         {/* actions */}
-        <div className="grid grid-cols-2 gap-3 @2xl:col-start-2 @2xl:row-start-2 @2xl:self-end @4xl:col-start-3 @4xl:row-span-2 @4xl:row-start-1 @4xl:grid-cols-1">
+        <div className="grid grid-cols-2 gap-3 self-end @2xl:col-start-2 @2xl:row-start-2 @4xl:col-start-3 @4xl:row-span-2 @4xl:row-start-1 @4xl:grid-cols-1">
           <Button variant="secondary" className={dangerButton} disabled={pending} onClick={onReject}>
             Reject
           </Button>
