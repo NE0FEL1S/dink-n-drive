@@ -1,10 +1,11 @@
-# Dink n' Drive — Pickleball Court Website · Build Spec (v1.9)
+# Dink n' Drive — Pickleball Court Website · Build Spec (v2.0)
 
 Status: **Approved plan** · Last updated 2026-11-24
 
 Portfolio project by Arbien Armenion; may be handed over to the court owner for real use.
 
 Changelog
+- v2.0 — **Open Play** (decided with the developer, 2026-12-01): the owner posts open-play sessions; signed-in players register and pay a fee by GCash, reviewed like bookings. Separate `/open-play` page; a session reserves the court. The owner chooses per session whether there's a player limit. See §13. Also: the Refunds tab becomes Requests · To refund · Refunded, where Refunded is the full searchable history with each refund screenshot.
 - v1.9 — **Customers & password reset** (decided with the developer, 2026-11-24): in the owner-assisted reset the **owner types the new password** after entering the customer's phone number, which must match the phone on their profile; accounts without a phone on file can't be reset. Customers are grouped by phone; bookings, hours and total spent follow the earnings rule (kept cancellation fees included), expired holds are ignored, and owner accounts are not listed. Accounts with no phone and no bookings still appear so they can be found for a reset.
 - v1.8 — **Feedback** (decided with the developer, 2026-11-24): authors can delete their own feedback but not edit it. `/feedback` has status filters (All / Open / In progress / Resolved); All, newest first, is the default. Feedback comments also appear in Admin → Moderation. Feedback photos are stored under the feedback id (not the user id) so anonymous items can't be traced through photo URLs.
 - v1.7 — **Community posts** (decided with the developer, 2026-11-24): every post has 1–2 photos (caption optional). Authors can edit their caption (photos can't be changed) and delete their own posts and comments; comments can't be edited.
@@ -74,19 +75,21 @@ All prices, hours, hold time, cutoff, fees and limits live in a `settings` row s
 - `/book` — the booking flow: date picker → hourly slot grid (pick start hour, extend over consecutive free hours) → paddle rental toggle → summary → pay. Opens as a popup (bottom sheet on phones) from "Book now"; the same UI also works as a full page at `/book`.
 - `/community` — feed of posts
 - `/feedback` — public feedback feed with status badges and owner replies
+- `/open-play` — upcoming open-play sessions; `/open-play/[id]` — one session with its player list and **Join** (v2.0, §13)
 - `/login`
 
 ### Customer (guest or signed in)
-- `/my-bookings` — upcoming & past bookings, status, upload payment proof, **Cancel booking** (request). Signed-in users see their account's bookings on any device; guests see the bookings made in **this browser** (remembered with a secure device token). When a guest signs in on the same browser, those bookings are attached to the account.
+- `/my-bookings` — upcoming & past bookings (and the player's open-play registrations, §13), status, upload payment proof, **Cancel booking** (request). Signed-in users see their account's bookings on any device; guests see the bookings made in **this browser** (remembered with a secure device token). When a guest signs in on the same browser, those bookings are attached to the account.
 - `/profile` — name and phone (signed-in users)
 
 ### Owner (`/admin`)
 - **Overview** — summary cards + earnings chart
 - **Bookings** — the bookings table, filters, exports; **block hours** (pick date + hours, optional note) and remove blocks; **cancel any booking** (full refund, no fee)
-- **Payments** — queue of bookings awaiting review with screenshot preview; Approve / Reject (with reason)
-- **Refunds** — cancellation requests; owner sends GCash refund manually, uploads refund screenshot, marks Refunded
+- **Payments** — queue of bookings and open-play registrations awaiting review with screenshot preview; Approve / Reject (with reason)
+- **Refunds** — **Requests** (cancellation requests to decide) · **To refund** (who, how much, their GCash; the owner sends it manually and attaches the GCash screenshot) · **Refunded** (every completed refund, searchable by name, phone or reference, with its screenshot to show a customer who says they weren't paid)
 - **Customers** — guests and account holders, grouped by phone number: bookings count, total hours, total spent, last visit; set a new password (account holders with email/password only)
 - **Feedback** — inbox: set status, write the public reply, delete abusive items
+- **Open Play** — post, edit and cancel sessions; each session's registrations (v2.0, §13)
 - **Moderation** — posts and comments (community and feedback), newest first; delete
 - **Settings** — prices, hours, hold minutes, cancellation cutoff/fee, booking window, unpaid-booking limit, GCash QR image, court name
 
@@ -203,7 +206,7 @@ Opening hours are checked in the function, not by a CHECK constraint, because th
 | Table | Key columns |
 |---|---|
 | `profiles` | id (= auth user), full_name, phone, email, role, created_at |
-| `settings` | single row: court_name, hourly_rate, paddle_fee, paddle_count (display only), open_hour, close_hour (24 = midnight), hold_minutes, cancel_cutoff_hours, cancel_fee, max_advance_days, max_unpaid_bookings, gcash_qr_path |
+| `settings` | single row: court_name, hourly_rate, paddle_fee, paddle_count (display only), open_hour, close_hour (24 = midnight), hold_minutes, cancel_cutoff_hours, cancel_fee, max_advance_days, max_unpaid_bookings, gcash_qr_path, open_play_fee (v2.0) |
 | `bookings` | id, ref_code, kind (`customer` / `block`), user_id (null for guests and blocks), guest_token_hash (guests only; sha-256 of the device token), contact_name, contact_email, contact_phone (snapshot for every customer booking; never public), start_at, end_at, hours, paddle_rented, hourly_rate, court_fee, paddle_fee, cancel_fee, total, status, status_before_request, payment_proof_path, reviewed_by, reviewed_at, reject_reason, cancelled_by (`customer` / `owner`), cancelled_at, block_note, created_at |
 | `refunds` | booking_id, requested_at, cancel_fee, refund_amount, gcash_name, gcash_number (nulled once completed), status (`requested` / `approved` / `declined` / `completed`), decline_reason, decided_by, decided_at, refund_proof_path, completed_by, completed_at |
 | `posts` | id, user_id, caption, created_at, edited_at, deleted_at |
@@ -237,6 +240,7 @@ Opening hours are checked in the function, not by a CHECK constraint, because th
 5. Community feed: posts, photos, reactions, comments, moderation
 6. Public feedback: reuse community components + status, replies, anonymous option
 7. Customers tab with owner-assisted reset, earnings chart, mobile polish, testing, deploy to Vercel
+8. Open Play: sessions, registration and payment, player list, admin tab, payments/refunds/earnings, landing teaser (v2.0)
 
 ---
 
@@ -246,3 +250,34 @@ Opening hours are checked in the function, not by a CHECK constraint, because th
 - Supabase free: 500 MB database, 1 GB file storage, pauses after 7 days of no activity (unpause from dashboard).
 - Vercel Hobby is non-commercial only. Before the owner uses it for the real business: upgrade to Vercel Pro (~$20/month) or move hosting to a provider whose free plan allows commercial use.
 - Email (later): Gmail SMTP (free, no domain) or Resend + a domain (~₱500–900/year). Plug into Supabase Auth settings, then add forgot-password and booking emails.
+
+---
+
+## 13. Open Play (v2.0)
+
+The owner posts open-play sessions; players join one and pay a registration fee by GCash, checked by the owner like a booking payment.
+
+**Session (posted by the owner, Admin → Open Play)**
+- Date and whole hours on the hour, inside opening hours (like blocks). The session **reserves the court**: its hours show as Taken in the booking grid, and it can't be posted over existing bookings. Its court block can't be removed on its own.
+- Skill level: All levels · Beginner · Intermediate · Advanced. Optional note (300 characters).
+- Fee: defaults to `settings.open_play_fee` (₱100); the owner can change it per session. Each registration keeps the fee it was made with.
+- **Player limit — the owner's choice:** "No limit" or "Limit spots" with a number (2–100). It can be raised or removed any time, and lowered only down to the spots already taken.
+- Level, note, fee (for new sign-ups) and limit can be edited any time. Date and time can change only while nobody holds a spot; otherwise the owner cancels the session and posts a new one.
+
+**Joining (players)**
+- **Accounts only** (names are shown publicly), with a complete profile (name + phone). One spot per account per session.
+- Join → a spot is **held for the hold time** (15 min) while the player pays by GCash QR and uploads the screenshot → **waiting for review** → the owner accepts (**confirmed**) or rejects with a reason (the spot frees).
+- A spot is taken by a confirmed registration, one waiting for review, or an unpaid one whose hold hasn't run out. With a limit, a session is **Full** when all spots are taken.
+- Registration closes when the session starts.
+- Unpaid registrations cancel free and instantly. **Paid registrations aren't refunded** when the player drops out; only when the **owner cancels the session**, every paid player (confirmed or waiting for review) gets a **full refund** through Refunds → To refund, to the phone number on their profile.
+
+**Public**
+- `/open-play` lists upcoming sessions, soonest first: date, time, level, fee, note, and "8 of 12 spots taken" (with a limit) or "8 players going" (no limit). Past and cancelled sessions aren't listed; a link to one says it's over or cancelled.
+- `/open-play/[id]` adds the **player list**: confirmed players only, as first name + last initial ("Maria S."). Phone numbers and emails are never public.
+- Landing page: when a session is coming up, a small secondary pill under Book now links to it ("Open play · Sat 6 PM · 4 spots left").
+
+**Owner**
+- Registrations waiting for review appear in **Payments**, labelled Open play. Accepted fees count as earnings ("Open play fees") on the session's date, in Overview, the chart, the exports and Customers.
+- Cancelling a session frees the court, cancels unpaid registrations and creates the refunds.
+
+**Data:** `open_plays` (session; `block_id` → its court block in `bookings`; `max_players` null = no limit) and `open_play_registrations` (player, snapshot of name/phone/email, fee, status, hold, receipt, review). `refunds` points at a booking **or** a registration. Statuses: pending_payment · pending_review · confirmed · rejected · expired · cancelled.

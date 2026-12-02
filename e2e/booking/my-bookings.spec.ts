@@ -61,7 +61,7 @@ test.describe("my bookings", () => {
     await card(page, toPay.ref).getByRole("button", { name: "Pay now" }).click();
     const sheet = page.getByRole("dialog", { name: `Pay for ${toPay.ref}` });
     await expect(sheet.getByRole("img", { name: /GCash QR code/ })).toBeVisible();
-    await sheet.locator("#proof-file").setInputFiles({ name: "receipt.png", mimeType: "image/png", buffer: RECEIPT_PNG });
+    await sheet.locator("[data-proof-file]").setInputFiles({ name: "receipt.png", mimeType: "image/png", buffer: RECEIPT_PNG });
     await sheet.getByRole("button", { name: "Send payment proof" }).click();
     await expect(page.getByRole("dialog", { name: "Thank you!" }).getByText("Payment sent for review")).toBeVisible();
     await page.getByRole("dialog", { name: "Thank you!" }).getByRole("button", { name: "Close" }).click();

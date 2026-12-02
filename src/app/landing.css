@@ -103,9 +103,10 @@
 .landing .l-clock svg { width: 18px; height: 18px; color: var(--l-cta-bot); flex: none; }
 .landing .l-clock b { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .landing .l-clock small { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--l-slate-500); }
-@container lnav (min-width: 900px) { .landing .l-clock { display: inline-flex; } }
+/* the clock needs room next to the five nav links (Open play joined in Phase 8) */
+@container lnav (min-width: 1140px) { .landing .l-clock { display: inline-flex; } }
 .landing .l-links a { white-space: nowrap; }
-@container lnav (min-width: 770px) {
+@container lnav (min-width: 960px) { /* five links + Log in need ~960px (Phase 8 added Open play) */
   .landing .l-nav-row { display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); gap: 16px; }
   .landing .l-links { display: flex; }
   .landing .l-menu { display: none; }
@@ -273,6 +274,30 @@
   .landing .l-book-wrap { margin-top: 28px; }
   .landing .l-book { height: 60px; padding: 0 28px 0 30px; font-size: 19.5px; }
   .landing .l-features { color: var(--l-navy-900); }
+}
+
+/* ---------- next open play (Phase 8): a quiet secondary pill under Book now ---------- */
+.landing .l-teaser-wrap { display: flex; margin-top: 12px; }
+.landing .l-teaser {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; max-width: 100%; padding: 0 14px; border-radius: 999px;
+  background: rgb(255 255 255 / 0.78); color: var(--l-navy-900); text-decoration: none;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.95), 0 4px 12px rgb(4 24 48 / 0.10);
+  font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden;
+  transition: background-color 120ms ease, transform 120ms ease;
+}
+.landing .l-teaser:hover { background: rgb(255 255 255 / 0.95); }
+.landing .l-teaser:active { transform: scale(0.98); }
+.landing .l-teaser b { font-weight: 800; color: var(--l-cta-bot); }
+.landing .l-teaser-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--l-cta-mid); box-shadow: 0 0 0 3px rgb(236 102 32 / 0.18); }
+.landing .l-teaser-sep { color: var(--l-slate-500); }
+.landing .l-teaser-spots { overflow: hidden; text-overflow: ellipsis; }
+.landing .l-teaser svg { width: 15px; height: 15px; flex: none; color: var(--l-slate-500); }
+.landing .l-teaser .l-t-short { display: none; }
+@media (max-width: 699px) {
+  .landing .l-teaser-wrap { justify-content: center; margin-top: 10px; }
+  .landing .l-teaser { font-size: 13px; }
+  .landing .l-teaser .l-t-long { display: none; }
+  .landing .l-teaser .l-t-short { display: inline; }
 }
 
 /* ---------- floating chips (laptop) ---------- */

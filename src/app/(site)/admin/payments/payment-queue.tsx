@@ -13,6 +13,8 @@ import { peso } from "@/lib/format";
 import { approvePayment, rejectPayment } from "./actions";
 
 export type PaymentItem = {
+  /** A court booking, or an open-play registration (Phase 8). */
+  kind: "booking" | "open_play";
   id: string;
   ref: string;
   day: string;
@@ -28,10 +30,14 @@ export type PaymentItem = {
   isGuest: boolean;
   /** "today, 3:42 PM" */
   sent: string | null;
+  /** When the receipt was sent (ISO), for ordering the queue. */
+  sentAt: string | null;
   /** Signed link to the screenshot in the private payment-proofs bucket. */
   proofUrl: string | null;
   /** The customer asked to cancel before the payment was checked. */
   cancelRequested: boolean;
+  /** Open play only: "Intermediate". */
+  levelLabel?: string;
 };
 
 const dangerButton = "border-danger/30! text-danger! hover:bg-danger-bg! active:bg-danger-bg!";
@@ -86,9 +92,12 @@ export function PaymentQueue({ items }: { items: PaymentItem[] }) {
                 hide(item.id);
                 setNotice({
                   tone: "success",
-                  text: item.cancelRequested
-                    ? `${item.ref} payment approved. Its cancellation request is waiting in Refunds.`
-                    : `${item.ref} approved. The customer now sees it as confirmed.`,
+                  text:
+                    item.kind === "open_play"
+                      ? `${item.ref} approved. ${item.name} is on the open play list.`
+                      : item.cancelRequested
+                        ? `${item.ref} payment approved. Its cancellation request is waiting in Refunds.`
+                        : `${item.ref} approved. The customer now sees it as confirmed.`,
                 });
               }}
               onError={(text, stale) => {
@@ -109,9 +118,12 @@ export function PaymentQueue({ items }: { items: PaymentItem[] }) {
               hide(rejecting.id);
               setNotice({
                 tone: "success",
-                text: rejecting.cancelRequested
-                  ? `${rejecting.ref} rejected and its cancellation request closed. Those hours are open again.`
-                  : `${rejecting.ref} rejected. Those hours are open again.`,
+                text:
+                  rejecting.kind === "open_play"
+                    ? `${rejecting.ref} rejected. That open play spot is free again.`
+                    : rejecting.cancelRequested
+                      ? `${rejecting.ref} rejected and its cancellation request closed. Those hours are open again.`
+                      : `${rejecting.ref} rejected. Those hours are open again.`,
               });
               setRejecting(null);
             }}
@@ -164,11 +176,20 @@ function PaymentCard({
         )}
 
         <div className="grid gap-0.5">
-          <p className="text-sm font-semibold text-slate-500">{dayLabel(item.day)}</p>
+          <p className="text-sm font-semibold text-slate-500">
+            {item.kind === "open_play" && <span className="text-orange-600">Open play · </span>}
+            {dayLabel(item.day)}
+          </p>
           <p className="text-[20px] leading-7 font-bold text-navy-900">{rangeLabel(item.startHour, item.endHour)}</p>
           <p className="text-sm text-slate-500">
-            {item.hours} {item.hours === 1 ? "hour" : "hours"}
-            {item.paddles ? " · paddles rented" : ""}
+            {item.kind === "open_play" ? (
+              <>{item.levelLabel} · registration fee</>
+            ) : (
+              <>
+                {item.hours} {item.hours === 1 ? "hour" : "hours"}
+                {item.paddles ? " · paddles rented" : ""}
+              </>
+            )}
           </p>
         </div>
 
@@ -185,7 +206,7 @@ function PaymentCard({
           <p className="flex flex-wrap items-center gap-2 text-[15px] font-semibold text-navy-900">
             {item.name}
             <span className="inline-flex h-6 items-center rounded-full bg-neutral-bg px-2.5 text-xs font-semibold text-neutral">
-              {item.isGuest ? "Guest" : "Account"}
+              {item.kind === "open_play" ? "Player" : item.isGuest ? "Guest" : "Account"}
             </span>
           </p>
           {item.phone && (
@@ -243,7 +264,7 @@ function PaymentCard({
           aria-busy={pending || undefined}
           onClick={() =>
             start(async () => {
-              const r = await approvePayment(item.id);
+              const r = await approvePayment(item.id, item.kind);
               if (r.ok) onApproved();
               else onError(r.error, r.stale);
             })
@@ -296,7 +317,7 @@ function RejectForm({
         }
         setError(null);
         start(async () => {
-          const r = await rejectPayment(item.id, reason);
+          const r = await rejectPayment(item.id, reason, item.kind);
           if (r.ok) onDone();
           else if (r.stale) onStale(r.error);
           else setError(r.error);
@@ -307,7 +328,9 @@ function RejectForm({
         {dayLabel(item.day)} · {rangeLabel(item.startHour, item.endHour)} · {peso(item.total)} · {item.name}
       </p>
       <p className="text-[15px] leading-6 text-navy-700">
-        The customer sees your reason in My bookings, and the hours open up for other players.
+        {item.kind === "open_play"
+          ? "The player sees your reason in My bookings, and the spot opens up for someone else."
+          : "The customer sees your reason in My bookings, and the hours open up for other players."}
       </p>
 
       <div className="grid gap-2">

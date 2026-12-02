@@ -23,6 +23,7 @@ const KNOWN = new Set([
   "invalid_gcash_number",
   "invalid_path",
   "proof_missing",
+  "open_play_block",
 ]);
 
 /**
@@ -72,6 +73,8 @@ export function adminError(key: string | undefined): string {
     case "invalid_path":
     case "proof_missing":
       return "The screenshot upload didn't finish. Please try again.";
+    case "open_play_block":
+      return "These hours belong to an open play. Change or cancel it in Admin → Open Play.";
     default:
       return "Something went wrong. Please try again.";
   }

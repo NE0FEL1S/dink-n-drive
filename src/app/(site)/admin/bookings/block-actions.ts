@@ -16,7 +16,7 @@ export type BlockHour =
   | { hour: number; state: "free" }
   | { hour: number; state: "past" }
   | { hour: number; state: "booked"; ref: string; name: string; status: Status }
-  | { hour: number; state: "blocked"; blockId: string; ref: string; note: string | null; first: boolean; start: number; end: number };
+  | { hour: number; state: "blocked"; blockId: string; ref: string; note: string | null; first: boolean; start: number; end: number; openPlay: boolean };
 
 export type BlockDay = { ok: true; day: string; hours: BlockHour[] } | { ok: false; error: string };
 
@@ -36,7 +36,7 @@ export async function loadBlockDay(day: string): Promise<BlockDay> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("bookings")
-    .select("id, ref_code, kind, status, contact_name, block_note, start_at, hours, hold_expires_at")
+    .select("id, ref_code, kind, status, contact_name, block_note, start_at, hours, hold_expires_at, open_play:open_plays!open_plays_block_id_fkey(id)")
     .gte("start_at", slotStartIso(day, 0))
     .lt("start_at", slotStartIso(day, 24))
     .in("status", ["pending_payment", "pending_review", "confirmed", "cancel_requested", "blocked"]);
@@ -54,7 +54,7 @@ export async function loadBlockDay(day: string): Promise<BlockDay> {
       const start = h - Math.round((at - Date.parse(b.start_at)) / 3_600_000);
       hours.push(
         b.kind === "block"
-          ? { hour: h, state: "blocked", blockId: b.id, ref: b.ref_code, note: b.block_note, first: start === h, start, end: start + b.hours }
+          ? { hour: h, state: "blocked", blockId: b.id, ref: b.ref_code, note: b.block_note, first: start === h, start, end: start + b.hours, openPlay: !!b.open_play }
           : { hour: h, state: "booked", ref: b.ref_code, name: b.contact_name ?? "", status: b.status },
       );
     } else if (slotStartMs(day, h + 1) <= now) {

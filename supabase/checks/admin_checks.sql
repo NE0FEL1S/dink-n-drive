@@ -2,7 +2,7 @@
 -- Run after the migration is applied:
 --   npx supabase db query --remote -o table -f supabase/checks/admin_checks.sql
 -- Settings are pinned inside the transaction (₱250/h, ₱50 paddles, 8 AM–midnight, 365 days ahead,
--- 5 unpaid per phone, ₱100 fee). Test days are far ahead so live bookings don't change the numbers.
+-- 5 unpaid per phone, ₱100 fee). Test days are empty days 200–360 days ahead, picked at run time.
 
 begin;
 
@@ -74,14 +74,37 @@ declare
   uc uuid := gen_random_uuid();   -- ordinary customer
   t1 text := 'e2eAdminCheckTokenAAAAAAAAAAAAAAAAAAAAAAAA1';
   today date := (now() at time zone 'Asia/Manila')::date;
-  d date := today + 300;          -- payment + block checks
-  s date := today + 310;          -- summary checks
+  d date;                         -- payment + block checks: an empty day
+  s date;                         -- summary checks: the first of 6 empty days in a row
   r text;
   cnt int;
   v_id uuid; v_id2 uuid; v_ref text; v_st text;
   b public.bookings;
   sm record;
 begin
+  -- e2e runs claim far-ahead days (an 11 PM placeholder booking), so fixed days would collide:
+  -- take days with nothing active on them. s..s+5 must all be empty (summary range checks).
+  select x::date into s
+  from generate_series(today + 200, today + 355, interval '1 day') x
+  where not exists (
+    select 1 from public.bookings bk
+    where bk.status in ('pending_payment', 'pending_review', 'confirmed', 'cancel_requested', 'blocked')
+      and bk.start_at < ((x::date + 6)::timestamp at time zone 'Asia/Manila')
+      and bk.end_at > (x::date::timestamp at time zone 'Asia/Manila'))
+  limit 1;
+  select x::date into d
+  from generate_series(today + 200, today + 360, interval '1 day') x
+  where (x::date < s or x::date > s + 5)
+    and not exists (
+      select 1 from public.bookings bk
+      where bk.status in ('pending_payment', 'pending_review', 'confirmed', 'cancel_requested', 'blocked')
+        and bk.start_at < ((x::date + 1)::timestamp at time zone 'Asia/Manila')
+        and bk.end_at > (x::date::timestamp at time zone 'Asia/Manila'))
+  limit 1;
+  if s is null or d is null then
+    raise exception 'no free days for the admin checks';
+  end if;
+
   insert into auth.users (id, email, aud, role, raw_user_meta_data)
   values (uo, 'e2e+chk-owner@dinkndrive.test', 'authenticated', 'authenticated', '{"full_name":"Owner Check"}'),
          (uc, 'e2e+chk-cust@dinkndrive.test', 'authenticated', 'authenticated', '{"full_name":"Cust Check"}');

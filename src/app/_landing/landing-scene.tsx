@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, type ReactNode } from "react";
 import { LogoMark } from "@/components/logo";
 import { MobileNav } from "@/components/nav-links";
+import type { OpenPlayTeaser } from "@/lib/open-play-teaser";
 import { mountLandingScene } from "./scene";
 
 export type LandingCopy = {
@@ -34,7 +35,7 @@ const SHARDS = 9;
  * the paddle smashing through, snow, parallax. Static markup renders on the
  * server; the scene script positions and animates it after hydration.
  */
-export function LandingScene({ copy, account }: { copy: LandingCopy; account: ReactNode }) {
+export function LandingScene({ copy, account, teaser }: { copy: LandingCopy; account: ReactNode; teaser: OpenPlayTeaser | null }) {
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -85,6 +86,7 @@ export function LandingScene({ copy, account }: { copy: LandingCopy; account: Re
                 <Link href="/" aria-current="page">
                   Home
                 </Link>
+                <Link href="/open-play">Open play</Link>
                 <Link href="/community">Community</Link>
                 <Link href="/feedback">Feedback</Link>
                 <Link href="/my-bookings">My bookings</Link>
@@ -163,6 +165,26 @@ export function LandingScene({ copy, account }: { copy: LandingCopy; account: Re
                 </svg>
               </Link>
             </div>
+            {/* next open play (Phase 8): only when one is coming up */}
+            {teaser && (
+              <div className="l-teaser-wrap">
+                <Link className="l-teaser" href={teaser.href}>
+                  <span className="l-teaser-dot" aria-hidden="true" />
+                  <b>Open play</b>
+                  <span className="l-teaser-sep" aria-hidden="true">·</span>
+                  <span className="l-t-long">{teaser.when}</span>
+                  <span className="l-t-short">{teaser.whenShort}</span>
+                  <span className="l-teaser-sep" aria-hidden="true">·</span>
+                  <span className="l-teaser-spots">
+                    <span className="l-t-long">{teaser.spots}</span>
+                    <span className="l-t-short">{teaser.spotsShort}</span>
+                  </span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M9 6l6 6-6 6" />
+                  </svg>
+                </Link>
+              </div>
+            )}
           </div>
 
           <div data-l="cta" className="l-cta l-abs">

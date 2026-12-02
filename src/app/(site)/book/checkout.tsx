@@ -1,16 +1,14 @@
 "use client";
 
-import { CheckCircle2, ChevronLeft, Download, ImageUp, Timer } from "lucide-react";
-import Image from "next/image";
+import { CheckCircle2, ChevronLeft } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState, useTransition } from "react";
-import { useCloseGuard } from "@/components/close-guard";
+import { useState, useTransition } from "react";
+import { GcashPayStep } from "@/components/gcash-pay-step";
 import { Button, buttonClass, Spinner } from "@/components/ui/button";
 import { Field, FormMessage } from "@/components/ui/field";
 import type { BookingErrorInfo } from "@/lib/booking-errors";
 import { dayLabel, rangeLabel } from "@/lib/booking-time";
 import { peso } from "@/lib/format";
-import { createClient } from "@/lib/supabase/client";
 import { createBooking, startProofUpload, submitProof, type CreatedBooking } from "./actions";
 
 export type Account = { name: string | null; email: string | null; phone: string | null } | null;
@@ -206,8 +204,6 @@ export function DetailsStep(props: {
 /* step 3: GCash QR + proof upload                                                                 */
 /* ---------------------------------------------------------------------------------------------- */
 
-type UploadPhase = "idle" | "compressing" | "uploading" | "saving";
-
 export function PayStep(props: {
   booking: CreatedBooking;
   /** server clock − client clock, so the countdown matches the database */
@@ -217,175 +213,29 @@ export function PayStep(props: {
   onExpired: () => void;
   onDone: () => void;
 }) {
-  const { booking, qr } = props;
-  const deadline = Date.parse(booking.holdExpiresAt);
-  const [left, setLeft] = useState(() => Math.max(0, deadline - (Date.now() + props.skewMs)));
-  const [file, setFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
-  const [phase, setPhase] = useState<UploadPhase>("idle");
-  const [error, setError] = useState<string | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const busy = phase !== "idle";
-  const expired = left <= 0 && !busy;
-
-  useCloseGuard(expired ? null : "Your hours are held while you pay. You can still upload your GCash screenshot from My bookings until the timer runs out. Close anyway?");
-
-  useEffect(() => {
-    const id = window.setInterval(() => setLeft(Math.max(0, deadline - (Date.now() + props.skewMs))), 1000);
-    return () => window.clearInterval(id);
-  }, [deadline, props.skewMs]);
-
-  useEffect(() => () => void (preview && URL.revokeObjectURL(preview)), [preview]);
-
-  function choose(f: File | undefined) {
-    setError(null);
-    if (!f) return;
-    if (!f.type.startsWith("image/")) return setError("Please choose a photo or screenshot (JPG or PNG).");
-    if (f.size > 25 * 1024 * 1024) return setError("That file is too big. Please choose a screenshot.");
-    setFile(f);
-    setPreview(URL.createObjectURL(f));
-  }
-
-  async function upload() {
-    if (!file) return;
-    setError(null);
-    try {
-      setPhase("compressing");
-      const { default: compress } = await import("browser-image-compression");
-      const small = await compress(file, { maxSizeMB: 0.8, maxWidthOrHeight: 1800, fileType: "image/jpeg", initialQuality: 0.85, useWebWorker: true });
-
-      setPhase("uploading");
-      const slot = await startProofUpload(booking.id);
-      if (!slot.ok) throw new Error(slot.error.message);
-      const { error: upErr } = await createClient().storage.from("payment-proofs").uploadToSignedUrl(slot.path, slot.uploadToken, small, { contentType: "image/jpeg" });
-      if (upErr) throw new Error("The upload didn't go through. Check your connection and try again.");
-
-      setPhase("saving");
-      const saved = await submitProof(booking.id, slot.path);
-      if (!saved.ok) throw new Error(saved.error.message);
-      props.onDone();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong. Please try again.");
-      setPhase("idle");
-    }
-  }
-
-  if (expired) {
-    return (
-      <div className="grid gap-4 pt-2 text-center">
-        <Timer className="mx-auto size-10 text-slate-500" aria-hidden="true" />
-        <div>
-          <p className="text-lg font-semibold text-navy-900">Time&apos;s up</p>
-          <p className="mt-1 text-[15px] text-slate-500">
-            No payment proof arrived within {props.holdMinutes} minutes, so booking {booking.ref} was released. If you already paid, message the court owner with your GCash receipt.
-          </p>
-        </div>
-        <Button variant="secondary" className="w-full" onClick={props.onExpired}>
-          Pick hours again
-        </Button>
-      </div>
-    );
-  }
-
-  const mm = Math.floor(left / 60000);
-  const ss = Math.floor((left % 60000) / 1000);
-
+  const { booking } = props;
   return (
-    <div className="grid gap-4 pt-1">
-      <div className="flex items-center gap-3 rounded-[var(--radius-control)] bg-warning-bg px-4 py-3 text-warning" role="timer" aria-live="off">
-        <Timer className="size-5 shrink-0" aria-hidden="true" />
-        <p className="text-[15px] font-semibold">
-          Pay within <span className="tabular">{mm}:{String(ss).padStart(2, "0")}</span>
-        </p>
-        <span className="ml-auto text-sm font-semibold tabular">{booking.ref}</span>
-      </div>
-
-      <div className="text-center">
-        <p className="text-sm font-semibold text-slate-500">Send exactly</p>
-        <p className="tabular font-display text-[40px] leading-[44px] font-semibold text-navy-900">{peso(booking.total)}</p>
-        <p className="text-sm text-slate-500">via GCash</p>
-      </div>
-
-      <div className="rounded-[var(--radius-card)] border border-line bg-white p-3">
-        {qr ? (
-          <>
-            <Image
-              src={qr.url}
-              alt="GCash QR code for paying Dink n' Drive"
-              width={1056}
-              height={1701}
-              unoptimized
-              className="mx-auto h-auto w-full max-w-[240px] rounded-[var(--radius-control)]"
-            />
-            <a href={qr.downloadUrl} download className={buttonClass("secondary", "mt-3 w-full")}>
-              <Download className="size-5" aria-hidden="true" />
-              Save QR to Photos
-            </a>
-          </>
-        ) : (
-          <p className="px-2 py-6 text-center text-[15px] text-slate-500">The GCash QR isn&apos;t set up yet. Please message the court owner to pay.</p>
-        )}
-        <ol className="mt-3 grid gap-1.5 text-[15px] text-navy-700">
-          <li>
-            <b className="text-orange-600">1</b> Open GCash → <b>Scan QR</b> → <b>Upload QR</b>, and pick the saved QR.
-          </li>
-          <li>
-            <b className="text-orange-600">2</b> Pay <b className="tabular">{peso(booking.total)}</b> and screenshot the receipt.
-          </li>
-          <li>
-            <b className="text-orange-600">3</b> Upload the screenshot below.
-          </li>
-        </ol>
-        <p className="mt-2 text-sm text-slate-500">On iPhone you can also long-press the QR and tap “Save to Photos”.</p>
-      </div>
-
-      <section aria-labelledby="proof-title" className="grid gap-3">
-        <h3 id="proof-title" className="text-[17px] font-semibold text-navy-900">
-          Upload your GCash receipt
-        </h3>
-        {error && <FormMessage tone="error">{error}</FormMessage>}
-        <input
-          ref={inputRef}
-          type="file"
-          accept="image/*"
-          className="sr-only"
-          id="proof-file"
-          onChange={(e) => choose(e.target.files?.[0])}
-          disabled={busy}
-        />
-        {preview ? (
-          <div className="flex items-center gap-3 rounded-[var(--radius-control)] border border-line p-3">
-            {/* eslint-disable-next-line @next/next/no-img-element -- local preview of the chosen file (blob: URL) */}
-            <img src={preview} alt="Your GCash receipt" className="h-20 w-16 rounded-lg object-cover" />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[15px] font-semibold text-navy-900">{file?.name ?? "Screenshot"}</p>
-              <button
-                type="button"
-                onClick={() => inputRef.current?.click()}
-                disabled={busy}
-                className="inline-flex min-h-10 items-center text-sm font-semibold text-glacier-700 underline-offset-4 hover:underline disabled:opacity-50"
-              >
-                Change
-              </button>
-            </div>
-          </div>
-        ) : (
-          <label
-            htmlFor="proof-file"
-            className="flex min-h-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-[var(--radius-card)] border-2 border-dashed border-line bg-ice-50 px-4 py-6 text-center hover:border-orange-500/50 active:bg-ice-100"
-          >
-            <ImageUp className="size-8 text-orange-500" aria-hidden="true" />
-            <span className="text-[15px] font-semibold text-navy-900">Choose screenshot</span>
-            <span className="text-sm text-slate-500">From your photos or camera</span>
-          </label>
-        )}
-        <Button variant="cta" className="w-full text-[17px]" onClick={upload} disabled={!file || busy}>
-          {busy && <Spinner />}
-          {phase === "compressing" ? "Preparing photo…" : phase === "uploading" ? "Uploading…" : phase === "saving" ? "Sending…" : "Send payment proof"}
-        </Button>
-        <p className="text-center text-sm text-slate-500">Closed this by accident? Upload from My bookings while the timer runs.</p>
-      </section>
-    </div>
+    <GcashPayStep
+      refCode={booking.ref}
+      amount={booking.total}
+      holdExpiresAt={booking.holdExpiresAt}
+      skewMs={props.skewMs}
+      qr={props.qr}
+      closeGuard="Your hours are held while you pay. You can still upload your GCash screenshot from My bookings until the timer runs out. Close anyway?"
+      expiredText={`No payment proof arrived within ${props.holdMinutes} minutes, so booking ${booking.ref} was released. If you already paid, message the court owner with your GCash receipt.`}
+      expiredAction="Pick hours again"
+      onExpired={props.onExpired}
+      onDone={props.onDone}
+      startUpload={async () => {
+        const slot = await startProofUpload(booking.id);
+        return slot.ok ? { ok: true, path: slot.path, token: slot.uploadToken } : { ok: false, message: slot.error.message };
+      }}
+      submit={async (path) => {
+        const saved = await submitProof(booking.id, path);
+        return saved.ok ? { ok: true } : { ok: false, message: saved.error.message };
+      }}
+      footnote="Closed this by accident? Upload from My bookings while the timer runs."
+    />
   );
 }
 

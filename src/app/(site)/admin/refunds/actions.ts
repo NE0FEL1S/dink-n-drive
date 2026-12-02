@@ -50,18 +50,18 @@ export type RefundUpload = { ok: true; path: string; token: string } | { ok: fal
 
 /**
  * Step 1 of "Mark refunded": a one-time signed upload URL for the GCash refund screenshot,
- * at refund-proofs/<booking_id>/refund-<random>.jpg (storage RLS: only the owner may upload).
+ * at refund-proofs/<booking or registration id>/refund-<random>.jpg (storage RLS: only the owner may upload).
  */
 export async function startRefundUpload(refundId: string): Promise<RefundUpload> {
   await requireOwner();
   if (!z.uuid().safeParse(refundId).success) return { ok: false, error: adminError("not_found") };
   const supabase = await createClient();
-  const { data: refund } = await supabase.from("refunds").select("booking_id, status").eq("id", refundId).maybeSingle();
+  const { data: refund } = await supabase.from("refunds").select("booking_id, registration_id, status").eq("id", refundId).maybeSingle();
   if (!refund || refund.status !== "approved") {
     refresh();
     return { ok: false, error: adminError(refund ? "not_approved" : "not_found"), stale: true };
   }
-  const path = `${refund.booking_id}/refund-${randomBytes(6).toString("hex")}.jpg`;
+  const path = `${refund.booking_id ?? refund.registration_id}/refund-${randomBytes(6).toString("hex")}.jpg`;
   const { data, error } = await supabase.storage.from("refund-proofs").createSignedUploadUrl(path);
   if (error || !data) {
     console.error("[admin] refund upload URL failed:", error?.message);

@@ -96,7 +96,7 @@ async function Summary({ searchParams }: { searchParams: SearchParams }) {
         </p>
       ) : (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Stat label="Total earnings" value={peso(data.total_earnings)} featured hint="Court + paddles + kept cancellation fees" />
+          <Stat label="Total earnings" value={peso(data.total_earnings)} featured hint="Court + paddles + open play + kept cancellation fees" />
           <Stat label="Court revenue" value={peso(data.court_revenue)} />
           <Stat label="Paddle revenue" value={peso(data.paddle_revenue)} />
           <Stat label="Cancellation fees" value={peso(data.cancel_fees)} hint="Kept after refunds are sent" />
@@ -104,11 +104,15 @@ async function Summary({ searchParams }: { searchParams: SearchParams }) {
           <Stat label="Bookings" value={data.bookings.toLocaleString("en-PH")} hint="Confirmed" />
           <Stat label="Hours booked" value={data.hours.toLocaleString("en-PH")} hint="Confirmed" />
           <Stat
+            label="Open play fees"
+            value={peso(data.open_play_fees)}
+            hint={data.open_play_players === 1 ? "1 confirmed player" : `${data.open_play_players} confirmed players`}
+          />
+          <Stat
             label="Pending payments"
             value={data.pending_review.toLocaleString("en-PH")}
             hint={data.pending_review > 0 ? `${peso(data.pending_review_amount)} to review` : "Nothing to review"}
             href={data.pending_review > 0 ? "/admin/payments" : undefined}
-            wide
           />
         </div>
       )}

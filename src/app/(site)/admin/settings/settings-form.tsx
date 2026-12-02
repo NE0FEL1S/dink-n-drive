@@ -16,6 +16,7 @@ const FIELD_ORDER: SettingsField[] = [
   "hourly_rate",
   "paddle_fee",
   "paddle_count",
+  "open_play_fee",
   "open_hour",
   "close_hour",
   "hold_minutes",
@@ -76,6 +77,14 @@ export function SettingsForm({ initial, lastChange }: { initial: Values; lastCha
           hint="Flat fee for any booking that rents paddles."
         />
         <NumberField name="paddle_count" label="Paddles available" defaultValue={v("paddle_count")} error={err("paddle_count")} hint="Shown to customers only." />
+        <NumberField
+          name="open_play_fee"
+          label="Open play fee (per player)"
+          peso
+          defaultValue={v("open_play_fee")}
+          error={err("open_play_fee")}
+          hint="Default for new sessions; you can change it on each one."
+        />
       </Section>
 
       <Section title="Opening hours" note="Changing the hours doesn't cancel bookings that are already made.">
