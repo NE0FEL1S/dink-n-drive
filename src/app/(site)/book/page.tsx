@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { hourWords, peso } from "@/lib/format";
 import { getPublicSettings } from "@/lib/settings";
 import { BookingData, BookingSkeleton, BookingSubtitle } from "./booking-data";
+import { PageTransition, SmoothSuspense } from "@/components/motion";
 
 export const metadata: Metadata = { title: "Book the court" };
 
@@ -16,45 +17,47 @@ export const metadata: Metadata = { title: "Book the court" };
  */
 export default function BookPage() {
   return (
-    <main className="mx-auto w-full max-w-xl px-4 pt-6 min-[390px]:px-5 sm:pt-12 lg:max-w-7xl">
-      <div className="mb-6 hidden lg:block">
-        <PageHeader
-          eyebrow="Reserve the court"
-          title="Book the court"
-          tagline="Pick your hours. We'll hold them."
-          highlights={
-            <Suspense fallback={null}>
-              <BookHighlights />
-            </Suspense>
-          }
-        >
-          Choose a day, tap your start hour and add more. Pay by GCash, upload the receipt, then just show up and play. No account needed.
-        </PageHeader>
-      </div>
+    <PageTransition>
+      <main className="mx-auto w-full max-w-xl px-4 pt-6 min-[390px]:px-5 sm:pt-12 lg:max-w-7xl">
+        <div className="mb-6 hidden lg:block">
+          <PageHeader
+            eyebrow="Reserve the court"
+            title="Book the court"
+            tagline="Pick your hours. We'll hold them."
+            highlights={
+              <Suspense fallback={null}>
+                <BookHighlights />
+              </Suspense>
+            }
+          >
+            Choose a day, tap your start hour and add more. Pay by GCash, upload the receipt, then just show up and play. No account needed.
+          </PageHeader>
+        </div>
 
-      <div className="lg:grid lg:grid-cols-[minmax(0,620px)_minmax(0,1fr)] lg:items-start lg:gap-8">
-        <Card className="p-5 sm:p-7">
-          <h1 className="font-display text-[28px] leading-[34px] font-semibold text-navy-900 lg:hidden">Book the court</h1>
-          <p className="mt-1 text-[15px] text-slate-500 lg:hidden">
+        <div className="lg:grid lg:grid-cols-[minmax(0,620px)_minmax(0,1fr)] lg:items-start lg:gap-8">
+          <Card className="p-5 sm:p-7">
+            <h1 className="font-display text-[28px] leading-[34px] font-semibold text-navy-900 lg:hidden">Book the court</h1>
+            <p className="mt-1 text-[15px] text-slate-500 lg:hidden">
+              <Suspense fallback={null}>
+                <BookingSubtitle />
+              </Suspense>
+            </p>
+            <div className="mt-5 lg:mt-0">
+              <SmoothSuspense fallback={<BookingSkeleton />}>
+                <BookingData variant="page" />
+              </SmoothSuspense>
+            </div>
+          </Card>
+
+          <div className="hidden lg:block">
             <Suspense fallback={null}>
-              <BookingSubtitle />
-            </Suspense>
-          </p>
-          <div className="mt-5 lg:mt-0">
-            <Suspense fallback={<BookingSkeleton />}>
-              <BookingData variant="page" />
+              <BookSideColumn />
             </Suspense>
           </div>
-        </Card>
-
-        <div className="hidden lg:block">
-          <Suspense fallback={null}>
-            <BookSideColumn />
-          </Suspense>
         </div>
-      </div>
-      <div className="h-[calc(2rem+env(safe-area-inset-bottom))]" />
-    </main>
+        <div className="h-[calc(2rem+env(safe-area-inset-bottom))]" />
+      </main>
+    </PageTransition>
   );
 }
 

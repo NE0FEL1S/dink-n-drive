@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import { Suspense } from "react";
 import { one } from "@/lib/admin-period";
 import { requireOwner } from "@/lib/auth";
 import { manilaDay, nowMs } from "@/lib/booking-time";
@@ -9,6 +8,7 @@ import { holdsSpot, sessionTime } from "@/lib/open-play";
 import { getPublicSettings } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 import { OpenPlayAdmin, type AdminSession, type OpenPlayView } from "./open-play-admin";
+import { PageTransition, SmoothSuspense } from "@/components/motion";
 
 export const metadata: Metadata = { title: "Open Play · Admin" };
 
@@ -22,11 +22,13 @@ const PAST_PAGE = 20;
  */
 export default function AdminOpenPlayPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <div className="grid gap-6">
-      <Suspense fallback={<OpenPlaySkeleton />}>
-        <OpenPlayData searchParams={searchParams} />
-      </Suspense>
-    </div>
+    <PageTransition>
+      <div className="grid gap-6">
+        <SmoothSuspense fallback={<OpenPlaySkeleton />}>
+          <OpenPlayData searchParams={searchParams} />
+        </SmoothSuspense>
+      </div>
+    </PageTransition>
   );
 }
 
@@ -138,8 +140,8 @@ function PageLink({ href, children }: { href: string | null; children: React.Rea
 
 function OpenPlaySkeleton() {
   return (
-    <div className="grid gap-4" aria-busy="true" aria-label="Loading open plays">
-      <div className="h-[52px] animate-pulse rounded-full bg-white/70 sm:w-[320px]" />
+    <div className="grid items-start gap-4 lg:grid-cols-2 3xl:grid-cols-3" aria-busy="true" aria-label="Loading open plays">
+      <div className="col-span-full h-[52px] animate-pulse rounded-full bg-white/70 sm:w-[320px]" />
       {Array.from({ length: 2 }, (_, i) => (
         <div key={i} className="h-56 animate-pulse rounded-[var(--radius-card)] bg-white/70" />
       ))}

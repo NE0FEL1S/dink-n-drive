@@ -9,6 +9,7 @@ import type { Viewer } from "@/lib/community";
 import { fetchFeedPage } from "@/lib/community-feed";
 import { FeedList } from "./feed-list";
 import { SideColumn } from "./side-column";
+import { PageTransition, SmoothSuspense } from "@/components/motion";
 
 export const metadata: Metadata = { title: "Community" };
 
@@ -20,34 +21,36 @@ export default function CommunityPage() {
   // Extra bottom padding so the floating + Post button never covers the last card.
   // Laptops: the feed with a side column beside it; from 1280 px the feed shows two posts per row.
   return (
-    <main className="mx-auto w-full max-w-xl px-4 pt-8 pb-[calc(6.5rem+env(safe-area-inset-bottom))] min-[390px]:px-5 sm:pt-12 lg:max-w-[1040px] xl:max-w-7xl">
-      <PageHeader
-        eyebrow="Players' corner"
-        title="Community"
-        tagline="Every rally has a story."
-        highlights={
-          <Highlights>
-            <Highlight icon={Camera} title="Share your photos" hint="Snaps from games at the court" />
-            <Highlight icon={MessageCircleHeart} title="Cheer each other on" hint="React and comment on posts" />
-            <Highlight icon={Users} title="Meet the regulars" hint="Find your next doubles partner" />
-          </Highlights>
-        }
-      >
-        Photos and stories from games at the court. Share your best rally, your new paddle or your squad.
-      </PageHeader>
-      <div className="mt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="min-w-0">
-          <Suspense fallback={<FeedSkeleton />}>
-            <FeedData />
-          </Suspense>
+    <PageTransition>
+      <main className="mx-auto w-full max-w-xl px-4 pt-8 pb-[calc(6.5rem+env(safe-area-inset-bottom))] min-[390px]:px-5 sm:pt-12 lg:max-w-[1040px] xl:max-w-7xl">
+        <PageHeader
+          eyebrow="Players' corner"
+          title="Community"
+          tagline="Every rally has a story."
+          highlights={
+            <Highlights>
+              <Highlight icon={Camera} title="Share your photos" hint="Snaps from games at the court" />
+              <Highlight icon={MessageCircleHeart} title="Cheer each other on" hint="React and comment on posts" />
+              <Highlight icon={Users} title="Meet the regulars" hint="Find your next doubles partner" />
+            </Highlights>
+          }
+        >
+          Photos and stories from games at the court. Share your best rally, your new paddle or your squad.
+        </PageHeader>
+        <div className="mt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="min-w-0">
+            <SmoothSuspense fallback={<FeedSkeleton />}>
+              <FeedData />
+            </SmoothSuspense>
+          </div>
+          <div className="hidden lg:block">
+            <Suspense fallback={null}>
+              <SideColumn rules={COMMUNITY_RULES} />
+            </Suspense>
+          </div>
         </div>
-        <div className="hidden lg:block">
-          <Suspense fallback={null}>
-            <SideColumn rules={COMMUNITY_RULES} />
-          </Suspense>
-        </div>
-      </div>
-    </main>
+      </main>
+    </PageTransition>
   );
 }
 

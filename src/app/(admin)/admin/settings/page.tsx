@@ -1,23 +1,25 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { Suspense } from "react";
 import { requireOwner } from "@/lib/auth";
 import { manilaDateTime } from "@/lib/format";
 import { gcashQr } from "@/lib/gcash";
 import { createClient } from "@/lib/supabase/server";
 import { GcashQrCard } from "./gcash-qr-card";
 import { SettingsForm } from "./settings-form";
+import { PageTransition, SmoothSuspense } from "@/components/motion";
 
 export const metadata: Metadata = { title: "Settings · Admin" };
 
 /** Settings (SPEC §4): prices, hours, hold time, cancellation rules, limits, GCash QR, court name. */
 export default function AdminSettingsPage() {
   return (
-    <div className="grid gap-6">
-      <Suspense fallback={<div className="h-96 animate-pulse rounded-[var(--radius-card)] bg-white/70" />}>
-        <SettingsData />
-      </Suspense>
-    </div>
+    <PageTransition>
+      <div className="grid gap-6">
+        <SmoothSuspense fallback={<div className="h-96 animate-pulse rounded-[var(--radius-card)] bg-white/70" />}>
+          <SettingsData />
+        </SmoothSuspense>
+      </div>
+    </PageTransition>
   );
 }
 

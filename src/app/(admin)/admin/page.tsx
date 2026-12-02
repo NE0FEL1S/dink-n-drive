@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import { Suspense, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { BarChart3, CheckCircle2, Wallet } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -15,6 +15,7 @@ import { peso } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { AdminFilters } from "./admin-filters";
 import { EarningsChart } from "./earnings-chart";
+import { PageTransition, SmoothSuspense } from "@/components/motion";
 
 export const metadata: Metadata = { title: "Admin" };
 
@@ -23,14 +24,16 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 /** Overview (SPEC §4, §9): payments waiting, then the summary cards for a period (this month by default). */
 export default function AdminOverviewPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <div className="grid gap-6">
-      <Suspense fallback={<div className="h-32 animate-pulse rounded-[var(--radius-card)] bg-white/70" />}>
-        <PaymentsCallout />
-      </Suspense>
-      <Suspense fallback={<div className="h-80 animate-pulse rounded-[var(--radius-card)] bg-white/70" />}>
-        <Summary searchParams={searchParams} />
-      </Suspense>
-    </div>
+    <PageTransition>
+      <div className="grid gap-6">
+        <SmoothSuspense fallback={<div className="h-32 animate-pulse rounded-[var(--radius-card)] bg-white/70" />}>
+          <PaymentsCallout />
+        </SmoothSuspense>
+        <SmoothSuspense fallback={<div className="h-80 animate-pulse rounded-[var(--radius-card)] bg-white/70" />}>
+          <Summary searchParams={searchParams} />
+        </SmoothSuspense>
+      </div>
+    </PageTransition>
   );
 }
 

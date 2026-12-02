@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { Suspense } from "react";
 import { AWAITING_PAYMENT_REVIEW } from "@/lib/admin";
 import { requireOwner } from "@/lib/auth";
 import { sentLabel } from "@/lib/admin-time";
@@ -10,6 +9,7 @@ import { LEVEL_LABELS, sessionTime } from "@/lib/open-play";
 import { toLocalPhMobile } from "@/lib/phone";
 import { createClient } from "@/lib/supabase/server";
 import { PaymentQueue, type PaymentItem } from "./payment-queue";
+import { PageTransition, SmoothSuspense } from "@/components/motion";
 
 export const metadata: Metadata = { title: "Payments · Admin" };
 
@@ -24,11 +24,13 @@ const PROOF_URL_SECONDS = 60 * 60;
  */
 export default function AdminPaymentsPage() {
   return (
-    <div className="grid gap-6">
-      <Suspense fallback={<QueueSkeleton />}>
-        <PaymentsData />
-      </Suspense>
-    </div>
+    <PageTransition>
+      <div className="grid gap-6">
+        <SmoothSuspense fallback={<QueueSkeleton />}>
+          <PaymentsData />
+        </SmoothSuspense>
+      </div>
+    </PageTransition>
   );
 }
 
@@ -131,9 +133,9 @@ async function PaymentsData() {
 
 function QueueSkeleton() {
   return (
-    <div className="grid gap-4" aria-busy="true" aria-label="Loading payments">
-      {Array.from({ length: 2 }, (_, i) => (
-        <div key={i} className="h-72 animate-pulse rounded-[var(--radius-card)] bg-white/70" />
+    <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3 3xl:grid-cols-4" aria-busy="true" aria-label="Loading payments">
+      {Array.from({ length: 3 }, (_, i) => (
+        <div key={i} className="h-[600px] animate-pulse rounded-[var(--radius-card)] bg-white/70" />
       ))}
     </div>
   );

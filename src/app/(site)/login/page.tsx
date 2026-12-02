@@ -1,26 +1,28 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { AuthSplit } from "@/components/auth-split";
 import { safeNextPath } from "@/lib/safe-next";
 import { LoginForm } from "./login-form";
+import { PageTransition, SmoothSuspense } from "@/components/motion";
 
 export const metadata: Metadata = { title: "Log in" };
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
-    <AuthSplit
-      eyebrow="Dink n' Drive"
-      title="Welcome to the court."
-      tagline="Your next rally starts here."
-      points={["Your bookings on every device", "Post photos and cheer on the regulars", "Join open play and meet new players"]}
-    >
-      <Suspense fallback={<LoginSkeleton />}>
-        {searchParams.then((params) => {
-          const next = safeNextPath(typeof params.next === "string" ? params.next : undefined);
-          return <LoginForm next={next} />;
-        })}
-      </Suspense>
-    </AuthSplit>
+    <PageTransition>
+      <AuthSplit
+        eyebrow="Dink n' Drive"
+        title="Welcome to the court."
+        tagline="Your next rally starts here."
+        points={["Your bookings on every device", "Post photos and cheer on the regulars", "Join open play and meet new players"]}
+      >
+        <SmoothSuspense fallback={<LoginSkeleton />}>
+          {searchParams.then((params) => {
+            const next = safeNextPath(typeof params.next === "string" ? params.next : undefined);
+            return <LoginForm next={next} />;
+          })}
+        </SmoothSuspense>
+      </AuthSplit>
+    </PageTransition>
   );
 }
 

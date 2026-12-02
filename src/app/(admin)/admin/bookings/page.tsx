@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import { Suspense } from "react";
 import { CalendarOff, ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -13,6 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 import { AdminFilters } from "../admin-filters";
 import { BlockHoursButton } from "./block-hours";
 import { BookingsTable } from "./bookings-table";
+import { PageTransition, SmoothSuspense } from "@/components/motion";
 
 export const metadata: Metadata = { title: "Bookings · Admin" };
 
@@ -21,11 +21,13 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 /** Bookings (SPEC §4, §9): every booking and block by play date, with filters and search. */
 export default function AdminBookingsPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <div className="grid gap-6">
-      <Suspense fallback={<div className="h-64 animate-pulse rounded-[var(--radius-card)] bg-white/70" />}>
-        <BookingsData searchParams={searchParams} />
-      </Suspense>
-    </div>
+    <PageTransition>
+      <div className="grid gap-6">
+        <SmoothSuspense fallback={<div className="h-64 animate-pulse rounded-[var(--radius-card)] bg-white/70" />}>
+          <BookingsData searchParams={searchParams} />
+        </SmoothSuspense>
+      </div>
+    </PageTransition>
   );
 }
 
