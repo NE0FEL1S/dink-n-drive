@@ -167,7 +167,7 @@ test("phone screens", async ({ browser }) => {
   await shot(mp, "phone-community");
 
   await mp.goto("/feedback");
-  await expect(visible(mp, "water station")).toBeVisible();
+  await expect(mp.getByRole("article").filter({ visible: true }).first()).toBeVisible();
   await shot(mp, "phone-feedback");
   await member.close();
 });
