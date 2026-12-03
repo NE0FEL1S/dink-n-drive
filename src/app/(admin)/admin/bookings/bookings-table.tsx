@@ -1,8 +1,9 @@
-import { ExternalLink, Phone } from "lucide-react";
+import { Phone } from "lucide-react";
 import { StatusBadge } from "@/components/ui/status-badge";
 import type { AdminBookingRow } from "@/lib/admin-bookings";
 import { OpenPlayLink, RemoveBlockButton } from "./block-hours";
 import { OwnerCancelButton } from "./owner-cancel";
+import { ReceiptButton } from "./receipt-button";
 import { dayLabel, rangeLabel } from "@/lib/booking-time";
 import { manilaDateTime, peso } from "@/lib/format";
 
@@ -36,22 +37,6 @@ function TypeChip({ guest }: { guest: boolean }) {
     <span className="inline-flex h-6 items-center rounded-full bg-neutral-bg px-2.5 text-xs font-semibold whitespace-nowrap text-neutral">
       {guest ? "Guest" : "Account"}
     </span>
-  );
-}
-
-function ReceiptLink({ url, code }: { url: string | undefined; code: string }) {
-  if (!url) return null;
-  return (
-    <a
-      href={url}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={`Open the GCash receipt for ${code}`}
-      className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-glacier-700 hover:underline"
-    >
-      <ExternalLink className="size-4" aria-hidden="true" />
-      Receipt
-    </a>
   );
 }
 
@@ -126,7 +111,7 @@ export function BookingsTable({ rows, proofUrls }: Props) {
                     {note && <p className="line-clamp-2">{note}</p>}
                     {review && <p>{review}</p>}
                     <div className="flex flex-wrap items-center justify-between gap-x-3">
-                      <ReceiptLink url={proofUrls.get(r.id)} code={r.ref} />
+                      <ReceiptButton url={proofUrls.get(r.id)} code={r.ref} />
                       {r.cancellable && (
                         <span className="-mr-3 ml-auto">
                           <OwnerCancelButton row={r} />
@@ -211,7 +196,7 @@ export function BookingsTable({ rows, proofUrls }: Props) {
                     )}
                   </td>
                   <td className="max-w-[220px] px-4 py-3 text-slate-500">
-                    <ReceiptLink url={proofUrls.get(r.id)} code={r.ref} />
+                    <ReceiptButton url={proofUrls.get(r.id)} code={r.ref} />
                     {review && <span className="block">{review}</span>}
                     {!review && !proofUrls.has(r.id) && "—"}
                   </td>
