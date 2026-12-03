@@ -143,14 +143,25 @@ export async function seedDemo(courtPhoto: string): Promise<Demo> {
 
   // ---------- open plays (first, so games never take their hours) ----------
   async function openPlay(o: { day: string; hour: number; hours: number; level: "all" | "beginner" | "intermediate" | "advanced"; max: number | null; note: string; who: { name: Name; status: "confirmed" | "pending_review" }[] }) {
-    const start = slotStartIso(o.day, o.hour);
-    const end = slotStartIso(o.day, o.hour + o.hours);
-    const { data: block } = await db
-      .from("bookings")
-      .insert({ ref_code: ref(), kind: "block", start_at: start, end_at: end, hours: o.hours, status: "blocked", block_note: "Open play" })
-      .select("id")
-      .single()
-      .throwOnError();
+    // The court may already be taken then (e.g. a real open play the owner posted as content):
+    // move to the next day with those hours free, so the real session stays and shows too.
+    let start = "",
+      end = "",
+      blockId = "";
+    for (let shift = 0; !blockId; shift++) {
+      if (shift > 14) throw new Error(`demo open play: no free ${o.hour}:00 slot within two weeks of ${o.day}`);
+      const day = addDays(o.day, shift);
+      start = slotStartIso(day, o.hour);
+      end = slotStartIso(day, o.hour + o.hours);
+      const { data, error } = await db
+        .from("bookings")
+        .insert({ ref_code: ref(), kind: "block", start_at: start, end_at: end, hours: o.hours, status: "blocked", block_note: "Open play" })
+        .select("id")
+        .single();
+      if (error && error.code !== "23P01") throw new Error(`demo open play block: ${error.message}`);
+      if (data) blockId = data.id;
+    }
+    const block = { id: blockId };
     const posted = before(Date.parse(start) < Date.now() ? start : new Date().toISOString(), 24 * 6);
     const { data: op } = await db
       .from("open_plays")
@@ -354,7 +365,10 @@ export async function seedDemo(courtPhoto: string): Promise<Demo> {
     { by: "Rafael Garcia" as Name, message: "The lights on the far side flicker a bit after 10 PM.", status: "in_progress" as const, reply: "Thanks for telling us. An electrician is coming this week.", anonymous: true, h: 30 },
     { by: "Miguel Fernandez" as Name, message: "Booking from my phone took less than a minute. Uploading the GCash receipt was easy.", status: "open" as const, reply: null, anonymous: false, h: 6 },
   ];
-  for (const f of feedback) {
+  // The page's lasting demo feedback (scripts/showcase-feedback.ts) is used when it's there,
+  // so the same messages don't show twice.
+  const { count: existing } = await db.from("feedback").select("id", { count: "exact", head: true }).is("deleted_at", null).throwOnError();
+  for (const f of existing ? [] : feedback) {
     const { data } = await db
       .from("feedback")
       .insert({
