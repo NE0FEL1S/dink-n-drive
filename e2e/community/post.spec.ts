@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { admin, createTestUser, runId } from "../support/admin";
 import { insertTestPost, listCommunityFiles, solidPng } from "../support/community";
-import { signIn } from "../support/ui";
+import { field, signIn } from "../support/ui";
 
 const postCard = (page: Page, caption: string) =>
   page.getByRole("article").filter({ visible: true }).filter({ hasText: caption });
@@ -117,11 +117,15 @@ test.describe("Posting to the community", () => {
     await page.goto("/community");
     await page.getByRole("link", { name: "Log in to post" }).filter({ visible: true }).first().click();
     await expect(page).toHaveURL(/\/login\?next=%2Fcommunity$/);
+    await expect(field(page, "Email")).toBeVisible();
 
+    // A fresh tab: in CI's WebKit the link's in-app navigation can still be settling, and a
+    // page.goto to the same login URL on this tab was "interrupted by another navigation".
+    const tab = await page.context().newPage();
     const newcomer = await createTestUser("newcomer", { complete: false });
-    await signIn(page, newcomer, "/community");
-    await page.goto("/community");
-    await page.getByRole("link", { name: "Complete your profile to post" }).click();
-    await expect(page).toHaveURL(/\/profile\?welcome=1&next=%2Fcommunity$/);
+    await signIn(tab, newcomer, "/community");
+    await tab.goto("/community");
+    await tab.getByRole("link", { name: "Complete your profile to post" }).click();
+    await expect(tab).toHaveURL(/\/profile\?welcome=1&next=%2Fcommunity$/);
   });
 });
