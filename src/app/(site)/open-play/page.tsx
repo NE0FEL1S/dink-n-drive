@@ -74,13 +74,13 @@ async function OpenPlayList() {
   }
 
   return (
-    <ul className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-2 xl:grid-cols-3">
+    <ul className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2 xl:grid-cols-3">
       {sessions.map((s) => (
-        <li key={s.id}>
+        <li key={s.id} className="flex">
           <Link
             href={`/open-play/${s.id}`}
             aria-label={`Open play ${dayLabel(s.day)}, ${rangeLabel(s.startHour, s.endHour)}`}
-            className="grid grid-cols-[minmax(0,1fr)] gap-4 rounded-[var(--radius-card)] border border-line bg-white p-4 shadow-[var(--shadow-soft)] transition-colors duration-150 hover:bg-ice-50 active:bg-ice-100 min-[390px]:p-5"
+            className="flex min-w-0 flex-1 flex-col gap-4 rounded-[var(--radius-card)] border border-line bg-white p-4 shadow-[var(--shadow-soft)] transition-colors duration-150 hover:bg-ice-50 active:bg-ice-100 min-[390px]:p-5"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="grid min-w-0 gap-0.5">
@@ -91,7 +91,7 @@ async function OpenPlayList() {
             </div>
             <SpotsMeter session={s} />
             {s.note && <p className="line-clamp-2 text-[15px] leading-6 [overflow-wrap:anywhere] text-navy-700">{s.note}</p>}
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-line pt-3">
+            <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-line pt-3">
               <span className="flex flex-wrap items-center gap-2">
                 <span className="text-[15px] text-navy-700 tabular-nums">
                   <b className="font-bold text-navy-900">{peso(s.fee)}</b> per player
