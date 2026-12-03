@@ -26,6 +26,13 @@ const hourText = (h: number) => {
   return `${x % 12 === 0 ? 12 : x % 12} ${x < 12 ? "AM" : "PM"}`;
 };
 
+/**
+ * The painted background (sky, clouds, court, benches), kept across visits. Painting it takes
+ * 100–400 ms of main-thread time (the clouds are blurred on a canvas), and the scene mounts again
+ * every time Home is shown, so a visit at the same size copies this instead of painting again.
+ */
+let bgCache: { key: string; image: HTMLCanvasElement } | null = null;
+
 export function mountLandingScene(root: HTMLElement, opts: SceneOptions): () => void {
   const q = <T extends Element = HTMLElement>(name: string) => root.querySelector<T>(`[data-l="${name}"]`)!;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -141,7 +148,38 @@ export function mountLandingScene(root: HTMLElement, opts: SceneOptions): () => 
     ctx.restore();
   }
 
+  /**
+   * Paints the background once per size. `redraw` runs on mount, on the ResizeObserver's first
+   * callback and when fonts are ready, which used to paint it three times in a row; now only a
+   * new size (or the court lettering's font arriving) paints again.
+   */
+  let drawnKey = "";
   function drawBG() {
+    const W = bg.clientWidth,
+      H = bg.clientHeight;
+    if (!W || !H) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const fontsReady = !document.fonts || document.fonts.status === "loaded";
+    const key = `${W}x${H}@${dpr}${fontsReady ? "" : ":fallback-font"}`;
+    if (key === drawnKey) return;
+    drawnKey = key;
+    if (bgCache?.key === key) {
+      bg.width = bgCache.image.width;
+      bg.height = bgCache.image.height;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(bgCache.image, 0, 0);
+      return;
+    }
+    paintBG();
+    if (!fontsReady) return; // the real font is still coming: don't keep this one
+    const image = document.createElement("canvas");
+    image.width = bg.width;
+    image.height = bg.height;
+    image.getContext("2d")?.drawImage(bg, 0, 0);
+    bgCache = { key, image };
+  }
+
+  function paintBG() {
     const W = bg.clientWidth,
       H = bg.clientHeight;
     if (!W || !H) return;
