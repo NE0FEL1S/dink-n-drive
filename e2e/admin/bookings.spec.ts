@@ -23,7 +23,7 @@ test.describe("admin bookings and summary", () => {
     await expect(booking(page, confirmed.ref)).toContainText("Confirmed");
     await expect(booking(page, confirmed.ref)).toContainText("₱550");
     await expect(booking(page, review.ref)).toContainText("Pending review");
-    await expect(booking(page, review.ref).getByRole("link", { name: `Open the GCash receipt for ${review.ref}` })).toBeVisible();
+    await expect(booking(page, review.ref).getByRole("button", { name: `Open the GCash receipt for ${review.ref}` })).toBeVisible();
     await expect(booking(page, rejected.ref)).toContainText("Rejected");
     await expect(booking(page, block.ref)).toContainText("Owner block");
     await expectNoHorizontalScroll(page);

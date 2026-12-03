@@ -3,10 +3,11 @@
 import Form from "next/form";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useState, useTransition, type ReactNode } from "react";
-import { Check, CheckCircle2, Copy, ExternalLink, ImageOff, ImageUp, Phone, Search } from "lucide-react";
+import { Check, CheckCircle2, Copy, ImageIcon, ImageOff, ImageUp, Phone, Search } from "lucide-react";
 import { Button, buttonClass, Spinner } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { FormMessage } from "@/components/ui/field";
+import { ImageViewer } from "@/components/ui/image-viewer";
 import { Sheet } from "@/components/ui/sheet";
 import { Toast } from "@/components/ui/toast";
 import { dayLabel, rangeLabel } from "@/lib/booking-time";
@@ -60,7 +61,8 @@ const articleClass = "grid gap-4 rounded-[var(--radius-card)] border border-line
 
 /**
  * The three Refunds lists (DESIGN §5 "Admin"): Requests (with the latest declined ones under
- * them), To refund, and Refunded. Every action refreshes the page from the server, so the
+ * them), To refund, and Refunded. Cards on phones and smaller laptops, tables from 1280 px; the
+ * refund screenshot opens in the image viewer, and a To refund row opens its send form in a sheet. Every action refreshes the page from the server, so the
  * lists and the Refunds badge always match the database.
  */
 export function RefundList({ view, items, declined, searched }: { view: RefundView; items: RefundItem[]; declined: RefundItem[]; searched: boolean }) {
@@ -70,6 +72,7 @@ export function RefundList({ view, items, declined, searched }: { view: RefundVi
   const [approving, setApproving] = useState<RefundItem | null>(null);
   const [declining, setDeclining] = useState<RefundItem | null>(null);
   const [viewing, setViewing] = useState<RefundItem | null>(null);
+  const [sending, setSending] = useState<RefundItem | null>(null);
   const shown = items.filter((i) => !hidden.has(`${view}:${i.id}`));
 
   const hide = (id: string) => setHidden((h) => new Set(h).add(`${view}:${id}`));
@@ -80,7 +83,7 @@ export function RefundList({ view, items, declined, searched }: { view: RefundVi
   };
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       {notice && (
         <Toast key={notice.text} tone={notice.tone} onDismiss={dismiss}>
           {notice.text}
@@ -90,26 +93,37 @@ export function RefundList({ view, items, declined, searched }: { view: RefundVi
       {shown.length === 0 ? (
         <EmptyState view={view} searched={searched} />
       ) : (
-        <ul className={`grid grid-cols-[minmax(0,1fr)] items-start gap-4 ${view === "done" ? "lg:grid-cols-2 3xl:grid-cols-3" : "min-[1700px]:grid-cols-2"}`}>
-          {shown.map((item) => (
-            <li key={item.id} className="@container">
-              {view === "requests" ? (
-                <RequestCard item={item} onApprove={() => setApproving(item)} onDecline={() => setDeclining(item)} />
-              ) : view === "send" ? (
-                <SendCard
-                  item={item}
-                  onDone={() => {
-                    hide(item.id);
-                    setNotice({ tone: "success", text: `${item.ref} marked refunded. The customer can see the screenshot in My bookings.` });
-                  }}
-                  onError={(text, stale) => fail(item, text, stale)}
-                />
-              ) : (
-                <DoneCard item={item} onView={() => setViewing(item)} />
-              )}
-            </li>
-          ))}
-        </ul>
+        <>
+          {/* phones and smaller laptops: cards */}
+          <ul className={`grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:hidden ${view === "done" ? "lg:grid-cols-2" : ""}`}>
+            {shown.map((item) => (
+              <li key={item.id} className="@container">
+                {view === "requests" ? (
+                  <RequestCard item={item} onApprove={() => setApproving(item)} onDecline={() => setDeclining(item)} />
+                ) : view === "send" ? (
+                  <SendCard
+                    item={item}
+                    onDone={() => {
+                      hide(item.id);
+                      setNotice({ tone: "success", text: `${item.ref} marked refunded. The customer can see the screenshot in My bookings.` });
+                    }}
+                    onError={(text, stale) => fail(item, text, stale)}
+                  />
+                ) : (
+                  <DoneCard item={item} onView={() => setViewing(item)} />
+                )}
+              </li>
+            ))}
+          </ul>
+          {/* from 1280 px: a table */}
+          {view === "requests" ? (
+            <RequestsTable items={shown} onApprove={setApproving} onDecline={setDeclining} />
+          ) : view === "send" ? (
+            <SendTable items={shown} onSend={setSending} />
+          ) : (
+            <DoneTable items={shown} onView={setViewing} />
+          )}
+        </>
       )}
 
       {view === "requests" && declined.length > 0 && (
@@ -117,17 +131,43 @@ export function RefundList({ view, items, declined, searched }: { view: RefundVi
           <h2 id="declined-title" className="px-1 text-[17px] font-bold text-navy-900">
             Declined requests <span className="text-sm font-semibold text-slate-500">(latest {declined.length})</span>
           </h2>
-          <ul className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 lg:grid-cols-2 3xl:grid-cols-3">
+          <ul className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 lg:grid-cols-2 xl:hidden">
             {declined.map((item) => (
               <li key={item.id}>
                 <DeclinedCard item={item} />
               </li>
             ))}
           </ul>
+          <DeclinedTable items={declined} />
         </section>
       )}
 
-      <ScreenshotSheet item={viewing} onClose={() => setViewing(null)} />
+      <ImageViewer
+        src={viewing?.proofUrl ?? null}
+        alt={viewing ? `GCash refund screenshot for ${viewing.ref}` : ""}
+        title={viewing ? `Refund · ${viewing.ref}` : "Refund"}
+        onClose={() => setViewing(null)}
+        aside={viewing && <RefundDetails item={viewing} />}
+      />
+
+      <Sheet open={sending !== null} title={`Send the refund for ${sending?.ref ?? ""}`} onClose={() => setSending(null)}>
+        {sending && (
+          <div className="@container">
+            <SendCard
+              item={sending}
+              onDone={() => {
+                hide(sending.id);
+                setNotice({ tone: "success", text: `${sending.ref} marked refunded. The customer can see the screenshot in My bookings.` });
+                setSending(null);
+              }}
+              onError={(text, stale) => {
+                fail(sending, text, stale);
+                setSending(null);
+              }}
+            />
+          </div>
+        )}
+      </Sheet>
 
       <Sheet open={approving !== null} title={`Approve cancelling ${approving?.ref ?? ""}?`} onClose={() => setApproving(null)}>
         {approving && (
@@ -472,7 +512,6 @@ function SendCard({ item, onDone, onError }: { item: RefundItem; onDone: () => v
   const [picked, setPicked] = useState<{ file: File; url: string } | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
   const inputId = `refund-file-${item.id}`;
   const busy = phase !== "idle";
   const byOwner = item.cancelledBy === "owner";
@@ -484,16 +523,6 @@ function SendCard({ item, onDone, onError }: { item: RefundItem; onDone: () => v
   useEffect(() => () => {
     if (picked) URL.revokeObjectURL(picked.url);
   }, [picked]);
-
-  async function copyNumber() {
-    try {
-      await navigator.clipboard.writeText(item.gcashNumber);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
-    }
-  }
 
   async function markRefunded() {
     if (!picked) {
@@ -559,15 +588,7 @@ function SendCard({ item, onDone, onError }: { item: RefundItem; onDone: () => v
           <p className="text-[17px] font-semibold text-navy-900">{item.gcashName}</p>
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-[20px] leading-7 font-bold text-navy-900 tabular-nums">{item.gcashNumber}</p>
-            <button
-              type="button"
-              onClick={copyNumber}
-              aria-label={copied ? "GCash number copied" : "Copy GCash number"}
-              className="inline-flex min-h-11 touch-manipulation items-center gap-1.5 rounded-full border border-line bg-white px-3.5 text-sm font-semibold text-navy-900 hover:bg-ice-50 active:bg-ice-100"
-            >
-              {copied ? <Check className="size-4 text-success" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
-              {copied ? "Copied" : "Copy"}
-            </button>
+            <CopyNumber number={item.gcashNumber} />
           </div>
         </div>
         <Customer item={item} />
@@ -706,33 +727,25 @@ function DeclinedCard({ item }: { item: RefundItem }) {
   );
 }
 
-/** The refund screenshot, big, to show a customer who says they weren't paid. */
-function ScreenshotSheet({ item, onClose }: { item: RefundItem | null; onClose: () => void }) {
+/** Beside the refund screenshot in the viewer: who got how much and when (to show a customer). */
+function RefundDetails({ item }: { item: RefundItem }) {
   return (
-    <Sheet open={item !== null} title={item ? `Refund ${item.ref}` : "Refund"} onClose={onClose}>
-      {item?.proofUrl && (
-        <div className="grid gap-3">
-          <p className="text-[15px] leading-6 text-navy-700">
-            <b className="tabular-nums text-navy-900">{peso(item.refund)}</b> sent to {item.gcashName || item.name}
-            {item.completed && <> on {item.completed}</>}
-            <br />
-            <span className="text-sm text-slate-500">
-              {what(item)} · {item.name} {item.phone}
-            </span>
-          </p>
-          {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL from a private bucket */}
-          <img
-            src={item.proofUrl}
-            alt={`GCash refund screenshot for ${item.ref}`}
-            className="max-h-[68dvh] w-full rounded-[var(--radius-control)] border border-line bg-ice-100 object-contain"
-          />
-          <a href={item.proofUrl} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary", "w-full")}>
-            <ExternalLink className="size-5" aria-hidden="true" />
-            Open full size
+    <div className="grid gap-2 text-[15px] leading-6 text-navy-700">
+      <p>
+        <b className="font-display text-[24px] font-semibold text-navy-900 tabular-nums">{peso(item.refund)}</b> sent to {item.gcashName || item.name}
+      </p>
+      {item.completed && <p className="text-slate-500">on {item.completed}</p>}
+      <p>{what(item)}</p>
+      <p>
+        <span className="font-semibold text-navy-900">{item.name}</span>{" "}
+        {item.phone && (
+          <a href={`tel:${item.phone}`} className="font-semibold text-glacier-700 tabular-nums hover:underline">
+            {item.phone}
           </a>
-        </div>
-      )}
-    </Sheet>
+        )}
+      </p>
+      <p className="text-sm text-slate-500">{doneNote(item)}</p>
+    </div>
   );
 }
 
@@ -780,5 +793,243 @@ export function RefundSearch({ q, total, all }: { q: string; total: number; all:
         )}
       </p>
     </div>
+  );
+}
+
+/* ---------------------------------------------------------------------------------------------- */
+/* Tables (from 1280 px)                                                                            */
+/* ---------------------------------------------------------------------------------------------- */
+
+const th = "px-4 py-3";
+const td = "px-4 py-3 align-top";
+
+function Table({ caption, head, children }: { caption: string; head: string[]; children: ReactNode }) {
+  return (
+    <div className="hidden overflow-x-auto rounded-[var(--radius-card)] border border-line bg-white shadow-[var(--shadow-soft)] xl:block">
+      <table className="w-full border-collapse text-left text-sm text-navy-700">
+        <caption className="sr-only">{caption}</caption>
+        <thead className="bg-ice-50 text-xs font-semibold tracking-[0.04em] text-slate-500 uppercase">
+          <tr>
+            {head.map((h, i) => (
+              <th key={i} scope="col" className={`${th} ${h.startsWith(">") ? "text-right" : ""}`}>
+                {h.startsWith(">") ? h.slice(1) : h || <span className="sr-only">Actions</span>}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>{children}</tbody>
+      </table>
+    </div>
+  );
+}
+
+function BookingCell({ item, when }: { item: RefundItem; when?: string }) {
+  return (
+    <td className={td}>
+      <span className="block font-bold text-navy-900">{item.ref}</span>
+      {when && <span className="block text-xs whitespace-nowrap text-slate-500">{when}</span>}
+      <span className="block font-semibold text-navy-900">
+        {item.kind === "open_play" && <span className="text-orange-600">Open play · </span>}
+        {dayLabel(item.day)}
+      </span>
+      <span className="block whitespace-nowrap">{rangeLabel(item.startHour, item.endHour)}</span>
+    </td>
+  );
+}
+
+function CustomerCell({ item }: { item: RefundItem }) {
+  return (
+    <td className={`${td} max-w-[200px]`}>
+      <span className="flex items-center gap-2 font-semibold text-navy-900">
+        <span className="truncate">{item.name}</span>
+        <span className="inline-flex h-6 items-center rounded-full bg-neutral-bg px-2.5 text-xs font-semibold whitespace-nowrap text-neutral">
+          {item.kind === "open_play" ? "Player" : item.isGuest ? "Guest" : "Account"}
+        </span>
+      </span>
+      {item.phone && (
+        <a href={`tel:${item.phone}`} className="block text-glacier-700 tabular-nums hover:underline">
+          {item.phone}
+        </a>
+      )}
+      {item.email && <span className="block truncate text-slate-500">{item.email}</span>}
+    </td>
+  );
+}
+
+/** The same words as the To refund card. */
+function sendNote(item: RefundItem) {
+  return item.kind === "open_play"
+    ? "Full refund: you cancelled this open play."
+    : item.cancelledBy === "owner"
+      ? "Full refund: you cancelled this booking."
+      : `${peso(item.total)} paid − ${peso(item.fee)} fee you keep.`;
+}
+
+/** The same words as the Refunded card. */
+function doneNote(item: RefundItem) {
+  return item.kind === "open_play"
+    ? "You cancelled the open play: full refund."
+    : item.cancelledBy === "owner"
+      ? "You cancelled: full refund."
+      : item.fee > 0
+        ? `${peso(item.fee)} fee kept.`
+        : "No fee.";
+}
+
+const rowButton = "min-h-11 px-4! text-[15px] whitespace-nowrap";
+
+function RequestsTable({ items, onApprove, onDecline }: { items: RefundItem[]; onApprove: (i: RefundItem) => void; onDecline: (i: RefundItem) => void }) {
+  return (
+    <Table caption="Cancellation requests" head={["Booking", "Customer", ">Refund", "Refund to GCash", ""]}>
+      {items.map((item) => (
+        <tr key={item.id} aria-label={`Request ${item.ref}`} className="border-t border-line">
+          <BookingCell item={item} when={`Asked ${item.requested}`} />
+          <CustomerCell item={item} />
+          <td className={`${td} text-right whitespace-nowrap tabular-nums`}>
+            <span className="block font-display text-[20px] leading-7 font-semibold text-navy-900">{peso(item.refund)}</span>
+            <span className="block text-slate-500">
+              {peso(item.total)} paid − {peso(item.fee)} fee
+            </span>
+          </td>
+          <td className={`${td} max-w-[160px]`}>
+            <span className="block font-semibold text-navy-900">{item.gcashName}</span>
+            <span className="block tabular-nums">{item.gcashNumber}</span>
+          </td>
+          <td className={td}>
+            <div className="flex justify-end gap-2">
+              <Button variant="secondary" className={`${rowButton} ${dangerButton}`} onClick={() => onDecline(item)}>
+                Decline
+              </Button>
+              <Button className={rowButton} onClick={() => onApprove(item)} disabled={!item.paymentChecked}>
+                Approve
+              </Button>
+            </div>
+            {!item.paymentChecked && (
+              <p className="mt-1 text-right text-xs text-warning">
+                <b>Payment not checked yet.</b> Check its receipt in{" "}
+                <Link href="/admin/payments" className="font-semibold underline underline-offset-2">
+                  Payments
+                </Link>{" "}
+                first.
+              </p>
+            )}
+          </td>
+        </tr>
+      ))}
+    </Table>
+  );
+}
+
+function SendTable({ items, onSend }: { items: RefundItem[]; onSend: (i: RefundItem) => void }) {
+  return (
+    <Table caption="Refunds to send" head={["Booking", "Customer", ">Send by GCash", "To", ""]}>
+      {items.map((item) => (
+        <tr key={item.id} aria-label={`Refund ${item.ref}`} className="border-t border-line">
+          <BookingCell
+            item={item}
+            when={item.kind === "open_play" ? "You cancelled the session" : item.cancelledBy === "owner" ? "You cancelled it" : `Approved ${item.decided ?? ""}`}
+          />
+          <CustomerCell item={item} />
+          <td className={`${td} text-right tabular-nums`}>
+            <span className="block font-display text-[20px] leading-7 font-semibold whitespace-nowrap text-navy-900">{peso(item.refund)}</span>
+            <span className="ml-auto block max-w-[180px] text-balance text-slate-500">{sendNote(item)}</span>
+          </td>
+          <td className={td}>
+            <span className="block font-semibold text-navy-900">{item.gcashName}</span>
+            <span className="flex items-center gap-1.5">
+              <span className="tabular-nums">{item.gcashNumber}</span>
+              <CopyNumber number={item.gcashNumber} compact />
+            </span>
+          </td>
+          <td className={`${td} text-right`}>
+            <Button className={rowButton} onClick={() => onSend(item)}>
+              Send refund…
+            </Button>
+          </td>
+        </tr>
+      ))}
+    </Table>
+  );
+}
+
+function DoneTable({ items, onView }: { items: RefundItem[]; onView: (i: RefundItem) => void }) {
+  return (
+    <Table caption="Refunds sent" head={["Booking", "Customer", ">Refunded", "Screenshot"]}>
+      {items.map((item) => (
+        <tr key={item.id} aria-label={`Refund ${item.ref}`} className="border-t border-line">
+          <BookingCell item={item} when={item.completed ? `Sent ${item.completed}` : undefined} />
+          <CustomerCell item={item} />
+          <td className={`${td} text-right tabular-nums`}>
+            <span className="block">
+              <b className="font-display text-[20px] leading-7 font-semibold whitespace-nowrap text-navy-900">{peso(item.refund)}</b> to {item.gcashName || item.name}
+            </span>
+            <span className="block text-slate-500">{doneNote(item)}</span>
+          </td>
+          <td className={td}>
+            {item.proofUrl ? (
+              <button
+                type="button"
+                onClick={() => onView(item)}
+                aria-label={`Show the refund screenshot for ${item.ref}`}
+                className="-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 font-semibold whitespace-nowrap text-glacier-700 hover:bg-glacier-50 hover:underline"
+              >
+                <ImageIcon className="size-4" aria-hidden="true" />
+                View screenshot
+              </button>
+            ) : (
+              <span className="text-slate-500">{item.refund === 0 ? "Nothing to send" : "No screenshot"}</span>
+            )}
+          </td>
+        </tr>
+      ))}
+    </Table>
+  );
+}
+
+function DeclinedTable({ items }: { items: RefundItem[] }) {
+  return (
+    <Table caption="Declined requests" head={["Declined", "Booking", "Customer", "Reason"]}>
+      {items.map((item) => (
+        <tr key={item.id} aria-label={`Refund ${item.ref}`} className="border-t border-line">
+          <td className={`${td} whitespace-nowrap text-slate-500`}>
+            <span className="block font-semibold text-neutral">Declined</span>
+            {item.decided ?? "—"}
+          </td>
+          <BookingCell item={item} />
+          <td className={td}>
+            <span className="font-semibold text-navy-900">{item.name}</span>
+          </td>
+          <td className={`${td} max-w-[420px]`}>{item.declineReason}</td>
+        </tr>
+      ))}
+    </Table>
+  );
+}
+
+/** The GCash number to send to, one tap to copy. */
+function CopyNumber({ number, compact = false }: { number: string; compact?: boolean }) {
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(number);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  }
+  return (
+    <button
+      type="button"
+      onClick={copy}
+      aria-label={copied ? "GCash number copied" : "Copy GCash number"}
+      className={
+        "inline-flex touch-manipulation items-center gap-1.5 rounded-full border border-line bg-white font-semibold text-navy-900 hover:bg-ice-50 active:bg-ice-100 " +
+        (compact ? "min-h-9 px-2.5 text-xs" : "min-h-11 px-3.5 text-sm")
+      }
+    >
+      {copied ? <Check className="size-4 text-success" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
+      {copied ? "Copied" : "Copy"}
+    </button>
   );
 }

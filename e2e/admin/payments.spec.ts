@@ -2,10 +2,10 @@ import { expect, test, type Page } from "@playwright/test";
 import { slotStartMs } from "../../src/lib/booking-time";
 import { admin, createTestOwner } from "../support/admin";
 import { freeAdminDay, pendingReviewBooking } from "../support/booking";
-import { button, expectNoHorizontalScroll, heading, signIn } from "../support/ui";
+import { adminItem, button, closeViewer, expectNoHorizontalScroll, heading, showReceipt, signIn } from "../support/ui";
 
-/** Other runs share the database, so always look at this test's own card. */
-const card = (page: Page, ref: string) => page.getByRole("article", { name: `Payment ${ref}` }).filter({ visible: true });
+/** Other runs share the database, so always look at this test's own card (or table row). */
+const card = (page: Page, ref: string) => adminItem(page, `Payment ${ref}`);
 const sheet = (page: Page) => page.getByRole("dialog").filter({ visible: true });
 
 async function bookingRow(id: string) {
@@ -26,10 +26,11 @@ test.describe("admin payments", () => {
     await expect(c).toContainText("₱550");
     await expect(c).toContainText("2 hours · paddles rented");
     await expect(c).toContainText("Guest");
-    const receipt = c.getByRole("img", { name: `GCash receipt for ${b.ref}` });
+    const receipt = await showReceipt(page, c, b.ref);
     await expect(receipt).toBeVisible();
     await receipt.scrollIntoViewIfNeeded(); // receipts load lazily, as they come into view
     await expect.poll(() => receipt.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    await closeViewer(page);
     await expectNoHorizontalScroll(page);
 
     await c.getByRole("button", { name: "Approve" }).click();

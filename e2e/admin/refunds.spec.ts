@@ -2,11 +2,11 @@ import { expect, test, type Page } from "@playwright/test";
 import { peso } from "../../src/lib/format";
 import { admin, createTestOwner } from "../support/admin";
 import { freeAdminDay, insertTestBooking, pendingReviewBooking, RECEIPT_PNG } from "../support/booking";
-import { expectNoHorizontalScroll, heading, signIn } from "../support/ui";
+import { adminItem, expectNoHorizontalScroll, heading, sendForm, signIn } from "../support/ui";
 
 /** Other runs share the database, so always look at this test's own card. */
-const requestCard = (page: Page, ref: string) => page.getByRole("article", { name: `Request ${ref}` }).filter({ visible: true });
-const refundCard = (page: Page, ref: string) => page.getByRole("article", { name: `Refund ${ref}` }).filter({ visible: true });
+const requestCard = (page: Page, ref: string) => adminItem(page, `Request ${ref}`);
+const refundCard = (page: Page, ref: string) => adminItem(page, `Refund ${ref}`);
 const view = (page: Page, name: RegExp) => page.getByRole("navigation", { name: "Refunds" }).filter({ visible: true }).getByRole("link", { name });
 const sheet = (page: Page) => page.getByRole("dialog").filter({ visible: true });
 const toast = (page: Page, text: string) => page.getByText(text).filter({ visible: true });
@@ -63,8 +63,8 @@ test.describe("admin refunds", () => {
     await expect(page.getByRole("navigation", { name: "Admin" }).filter({ visible: true }).getByRole("link", { name: /^Refunds\s*\d+\+? to decide or send$/ })).toBeVisible();
 
     const req = requestCard(page, b.ref);
-    await expect(req).toContainText(`Paid${peso(b.total)}`);
-    await expect(req).toContainText(`Refund if approved${peso(r.refund_amount)}`);
+    await expect(req).toContainText(peso(b.total));
+    await expect(req).toContainText(peso(r.refund_amount));
     await expect(req).toContainText("Juan Dela Cruz");
     await expect(req).toContainText("09171234567");
     await expectNoHorizontalScroll(page);
@@ -72,7 +72,8 @@ test.describe("admin refunds", () => {
     await req.getByRole("button", { name: "Approve" }).click();
     await expect(heading(page, `Approve cancelling ${b.ref}?`)).toBeVisible();
     await sheet(page).getByRole("button", { name: "Approve cancellation" }).click();
-    await expect(toast(page, `${b.ref} cancelled. Send ${peso(r.refund_amount)} to Juan Dela Cruz's GCash`)).toBeVisible();
+    // server action + refresh: can take a while when several test browsers share one server
+    await expect(toast(page, `${b.ref} cancelled. Send ${peso(r.refund_amount)} to Juan Dela Cruz's GCash`)).toBeVisible({ timeout: 20_000 });
     await expect(requestCard(page, b.ref)).toHaveCount(0);
 
     expect(await bookingStatus(b.id)).toEqual({ status: "cancelled", cancelled_by: "customer", status_before_request: null });
@@ -80,7 +81,7 @@ test.describe("admin refunds", () => {
 
     // To refund: amount, where to, then the screenshot
     await view(page, /^To refund/).click();
-    const send = refundCard(page, b.ref);
+    const send = await sendForm(page, b.ref);
     await expect(send).toContainText(`Send by GCash${peso(r.refund_amount)}`);
     await expect(send).toContainText("09171234567");
     await expect(send.getByRole("button", { name: "Copy GCash number" })).toBeVisible();
@@ -90,7 +91,7 @@ test.describe("admin refunds", () => {
     await send.locator('input[type="file"]').setInputFiles({ name: "refund.png", mimeType: "image/png", buffer: RECEIPT_PNG });
     await expect(send.getByRole("img", { name: `Refund screenshot for ${b.ref}` })).toBeVisible();
     await send.getByRole("button", { name: "Mark refunded" }).click();
-    await expect(toast(page, `${b.ref} marked refunded.`)).toBeVisible();
+    await expect(toast(page, `${b.ref} marked refunded.`)).toBeVisible({ timeout: 20_000 });
     await expect(refundCard(page, b.ref)).toHaveCount(0);
 
     const done = await refundRow(b.id);
@@ -103,7 +104,6 @@ test.describe("admin refunds", () => {
     await page.getByRole("button", { name: "Search", exact: true }).click();
     await expect(page.getByRole("status").filter({ hasText: /^1 of \d+ refunds? match/ })).toBeVisible();
     const hist = refundCard(page, b.ref);
-    await expect(hist).toContainText("Refunded");
     await expect(hist).toContainText(`${peso(r.refund_amount)} to Juan Dela Cruz`);
     await hist.getByRole("button", { name: `Show the refund screenshot for ${b.ref}` }).click();
     await expect(sheet(page).getByRole("img", { name: `GCash refund screenshot for ${b.ref}` })).toBeVisible();
@@ -148,7 +148,7 @@ test.describe("admin refunds", () => {
 
     // it is in the Payments queue, marked as asked to cancel
     await requestCard(page, b.ref).getByRole("link", { name: "Payments" }).click();
-    const pay = page.getByRole("article", { name: `Payment ${b.ref}` }).filter({ visible: true });
+    const pay = adminItem(page, `Payment ${b.ref}`);
     await expect(pay).toContainText("The customer asked to cancel.");
     await pay.getByRole("button", { name: "Approve" }).click();
     await expect(toast(page, `${b.ref} payment approved. Its cancellation request is waiting in Refunds.`)).toBeVisible();

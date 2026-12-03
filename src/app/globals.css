@@ -214,3 +214,18 @@
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
+
+/* ---------- image viewer (src/components/ui/image-viewer.tsx) ----------
+   A photo in the middle of the screen over a dark backdrop. The dialog fills the screen and
+   centres the panel, so a click on the dark area around it closes it. */
+.image-viewer {
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+  margin: 0; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  border: 0; background: transparent; overflow: hidden;
+}
+.image-viewer[open] { display: grid; place-items: center; animation: sheet-fade 160ms ease-out; }
+.image-viewer::backdrop { background: rgb(4 24 48 / 0.82); animation: sheet-fade 160ms ease-out; }
+@media (min-width: 640px) { .image-viewer { padding: 32px; } }
+@media (prefers-reduced-motion: reduce) {
+  .image-viewer[open], .image-viewer::backdrop { animation: none; }
+}

@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { peso } from "../../src/lib/format";
 import { admin, createTestOwner } from "../support/admin";
 import { freeAdminDay, insertTestBooking } from "../support/booking";
-import { expectNoHorizontalScroll, heading, signIn } from "../support/ui";
+import { adminItem, expectNoHorizontalScroll, heading, signIn } from "../support/ui";
 
 /** Card (phones, tablets) or table row (laptops): both carry the label; only one is visible. */
 const booking = (page: Page, ref: string) => page.locator(`[aria-label="Booking ${ref}"]`).filter({ visible: true });
@@ -47,7 +47,7 @@ test.describe("owner cancels a booking", () => {
 
     await sheet(page).getByRole("link", { name: "Go to Refunds" }).click();
     await expect(page).toHaveURL(/\/admin\/refunds\?view=send$/);
-    const card = page.getByRole("article", { name: `Refund ${b.ref}` }).filter({ visible: true });
+    const card = adminItem(page, `Refund ${b.ref}`);
     await expect(card).toContainText("Full refund: you cancelled this booking.");
     await expect(card).toContainText(peso(b.total));
   });
