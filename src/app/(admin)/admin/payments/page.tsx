@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { connection } from "next/server";
 import { AWAITING_PAYMENT_REVIEW } from "@/lib/admin";
 import { requireOwner } from "@/lib/auth";
@@ -9,7 +10,7 @@ import { LEVEL_LABELS, sessionTime } from "@/lib/open-play";
 import { toLocalPhMobile } from "@/lib/phone";
 import { createClient } from "@/lib/supabase/server";
 import { PaymentQueue, type PaymentItem } from "./payment-queue";
-import { PageTransition, SmoothSuspense } from "@/components/motion";
+import { PageTransition } from "@/components/motion";
 
 export const metadata: Metadata = { title: "Payments · Admin" };
 
@@ -26,9 +27,9 @@ export default function AdminPaymentsPage() {
   return (
     <PageTransition>
       <div className="grid gap-6">
-        <SmoothSuspense fallback={<QueueSkeleton />}>
+        <Suspense fallback={<QueueSkeleton />}>
           <PaymentsData />
-        </SmoothSuspense>
+        </Suspense>
       </div>
     </PageTransition>
   );

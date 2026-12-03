@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -15,7 +16,7 @@ import { getPublicSettings } from "@/lib/settings";
 import { LevelChip, SpotsMeter } from "../session-bits";
 import { CancelSpotButton, JoinButton, PayNowButton } from "../join-sheet";
 import { ShareButton } from "../share-button";
-import { PageTransition, SmoothSuspense } from "@/components/motion";
+import { PageTransition } from "@/components/motion";
 
 export const metadata: Metadata = { title: "Open play" };
 
@@ -32,9 +33,9 @@ export default function OpenPlaySessionPage({ params }: { params: Params }) {
   return (
     <PageTransition>
       <main className="mx-auto w-full max-w-xl px-4 pt-8 pb-12 min-[390px]:px-5 sm:pt-12 lg:max-w-7xl">
-        <SmoothSuspense fallback={<SessionSkeleton />}>
+        <Suspense fallback={<SessionSkeleton />}>
           <SessionData params={params} />
-        </SmoothSuspense>
+        </Suspense>
       </main>
     </PageTransition>
   );

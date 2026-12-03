@@ -9,7 +9,7 @@ import type { Viewer } from "@/lib/community";
 import { fetchFeedPage } from "@/lib/community-feed";
 import { FeedList } from "./feed-list";
 import { SideColumn } from "./side-column";
-import { PageTransition, SmoothSuspense } from "@/components/motion";
+import { PageTransition } from "@/components/motion";
 
 export const metadata: Metadata = { title: "Community" };
 
@@ -39,9 +39,9 @@ export default function CommunityPage() {
         </PageHeader>
         <div className="mt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
           <div className="min-w-0">
-            <SmoothSuspense fallback={<FeedSkeleton />}>
+            <Suspense fallback={<FeedSkeleton />}>
               <FeedData />
-            </SmoothSuspense>
+            </Suspense>
           </div>
           <div className="hidden lg:block">
             <Suspense fallback={null}>

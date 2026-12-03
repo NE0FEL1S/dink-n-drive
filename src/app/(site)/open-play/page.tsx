@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { ChevronRight, Users } from "lucide-react";
@@ -9,7 +10,7 @@ import { dayLabel, nowMs, rangeLabel } from "@/lib/booking-time";
 import { peso } from "@/lib/format";
 import { fetchOpenPlays } from "@/lib/open-play-feed";
 import { LevelChip, MyStatusChip, SpotsMeter } from "./session-bits";
-import { PageTransition, SmoothSuspense } from "@/components/motion";
+import { PageTransition } from "@/components/motion";
 
 export const metadata: Metadata = {
   title: "Open play",
@@ -36,9 +37,9 @@ export default function OpenPlayPage() {
           Join a session and meet other players. Pick one, pay the fee by GCash, and you&apos;re on the list.
         </PageHeader>
         <div className="mt-6">
-          <SmoothSuspense fallback={<ListSkeleton />}>
+          <Suspense fallback={<ListSkeleton />}>
             <OpenPlayList />
-          </SmoothSuspense>
+          </Suspense>
         </div>
       </main>
     </PageTransition>

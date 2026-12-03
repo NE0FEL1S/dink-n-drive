@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { one } from "@/lib/admin-period";
@@ -10,7 +11,7 @@ import { toLocalPhMobile } from "@/lib/phone";
 import { getPublicSettings } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 import { FeedbackInbox, type InboxItem } from "./feedback-inbox";
-import { PageTransition, SmoothSuspense } from "@/components/motion";
+import { PageTransition } from "@/components/motion";
 
 export const metadata: Metadata = { title: "Feedback · Admin" };
 
@@ -34,9 +35,9 @@ export default function AdminFeedbackPage({ searchParams }: { searchParams: Sear
   return (
     <PageTransition>
       <div className="grid gap-6">
-        <SmoothSuspense fallback={<InboxSkeleton />}>
+        <Suspense fallback={<InboxSkeleton />}>
           <InboxData searchParams={searchParams} />
-        </SmoothSuspense>
+        </Suspense>
       </div>
     </PageTransition>
   );
