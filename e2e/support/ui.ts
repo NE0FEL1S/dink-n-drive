@@ -40,3 +40,39 @@ export async function gotoLanding(page: Page) {
   await page.goto("/");
   await expect(page.locator(".l-ready")).toBeAttached();
 }
+
+/**
+ * An admin item by its label ("Payment DND-…", "Request DND-…", "Refund DND-…"): a card on
+ * phones and smaller laptops, a table row from 1280 px. Both carry the same aria-label.
+ */
+export function adminItem(page: Page, label: string): Locator {
+  return page.locator(`[aria-label="${label}"]`).filter({ visible: true });
+}
+
+/** The payment's receipt photo: inline on its card, or opened in the image viewer from its table row. */
+export async function showReceipt(page: Page, item: Locator, ref: string): Promise<Locator> {
+  const inline = item.getByRole("img", { name: `GCash receipt for ${ref}` });
+  if ((await inline.count()) > 0) return inline;
+  await item.getByRole("button", { name: `View the GCash receipt for ${ref}` }).click();
+  return page.getByRole("dialog").filter({ visible: true }).getByRole("img", { name: `GCash receipt for ${ref}` });
+}
+
+/** Closes the image viewer if it's open (Esc). */
+export async function closeViewer(page: Page) {
+  if ((await page.getByRole("dialog").filter({ visible: true }).count()) > 0) await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog").filter({ visible: true })).toHaveCount(0);
+}
+
+/**
+ * A To refund item's send form (amount, GCash, screenshot upload): the card itself on smaller
+ * screens; from 1280 px it opens from the table row's "Send refund…" button in a sheet.
+ */
+export async function sendForm(page: Page, ref: string): Promise<Locator> {
+  await expect(adminItem(page, `Refund ${ref}`).first()).toBeVisible(); // the list has loaded
+  const row = page.locator(`tr[aria-label="Refund ${ref}"]`).filter({ visible: true });
+  if ((await row.count()) > 0) {
+    await row.getByRole("button", { name: "Send refund…" }).click();
+    return page.getByRole("dialog").filter({ visible: true }).getByRole("article", { name: `Refund ${ref}` });
+  }
+  return page.getByRole("article", { name: `Refund ${ref}` }).filter({ visible: true });
+}

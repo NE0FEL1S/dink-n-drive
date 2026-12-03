@@ -3,9 +3,9 @@ import { dayLabel } from "../../src/lib/booking-time";
 import { admin, createTestOwner, createTestUser } from "../support/admin";
 import { freeAdminDay, RECEIPT_PNG } from "../support/booking";
 import { insertTestOpenPlay, insertTestRegistration } from "../support/open-play";
-import { signIn } from "../support/ui";
+import { adminItem, closeViewer, sendForm, showReceipt, signIn } from "../support/ui";
 
-const payment = (page: Page, ref: string) => page.getByRole("article", { name: `Payment ${ref}` }).filter({ visible: true });
+const payment = (page: Page, ref: string) => adminItem(page, `Payment ${ref}`);
 const sheet = (page: Page) => page.getByRole("dialog").filter({ visible: true });
 
 test.describe("Open play payments and earnings", () => {
@@ -21,7 +21,8 @@ test.describe("Open play payments and earnings", () => {
     await expect(card).toContainText("Intermediate · registration fee");
     await expect(card).toContainText("₱150");
     await expect(card).toContainText("Player");
-    await expect(card.getByRole("img", { name: `GCash receipt for ${reg.ref}` })).toBeVisible();
+    await expect(await showReceipt(page, card, reg.ref)).toBeVisible();
+    await closeViewer(page);
 
     await card.getByRole("button", { name: "Approve" }).click();
     await expect(page.getByRole("status").filter({ hasText: `${reg.ref} approved. E2E opp ana is on the open play list.` })).toBeVisible();
@@ -88,7 +89,7 @@ test.describe("Open play payments and earnings", () => {
       .throwOnError();
 
     await signIn(page, owner, "/admin/refunds?view=send");
-    const card = page.getByRole("article", { name: `Refund ${reg.ref}` }).filter({ visible: true });
+    const card = await sendForm(page, reg.ref);
     await expect(card).toContainText(`Open play · ${dayLabel(day)}`);
     await expect(card).toContainText("You cancelled the session");
     await expect(card).toContainText("Full refund: you cancelled this open play.");
@@ -103,7 +104,7 @@ test.describe("Open play payments and earnings", () => {
 
     // Refunded: search by the player's mobile number, as a customer would give it
     await page.goto(`/admin/refunds?view=done&q=${ana.phone}`);
-    const done = page.getByRole("article", { name: `Refund ${reg.ref}` }).filter({ visible: true });
+    const done = adminItem(page, `Refund ${reg.ref}`);
     await expect(done).toContainText("₱150 to Ana Cruz");
     await expect(done).toContainText("You cancelled the open play: full refund.");
     await expect(done.getByRole("button", { name: `Show the refund screenshot for ${reg.ref}` })).toBeVisible();

@@ -178,6 +178,12 @@ npm run screenshots                        # in another (about 3 minutes)
 ```
 The demo days are relative to today and assume the next two weeks are mostly empty. Run it when no test run is going on, because the admin screens show everything in the database.
 
+**Demo feedback that stays (portfolio).** So visitors don't find an empty Feedback page, `scripts/showcase-feedback.ts` adds five feedback items (a mix of Open, In progress with a reply, Resolved with a reply, one anonymous, with likes and a couple of comments) from five demo accounts tagged `showcase+<name>@dinkndrive.test`. The test cleanup only deletes `e2e+…` accounts, so these stay. Added 2026-12-03. **Remove them before the real owner starts using the site**, because visitors would read them as real players:
+```bash
+npx tsx scripts/showcase-feedback.ts           # add (does nothing if they're already there)
+npx tsx scripts/showcase-feedback.ts --remove  # delete the accounts and everything they posted
+```
+
 ---
 
 ## Part 8 — Go live (Phase 7 launch)
