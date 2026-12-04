@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { EyeOff, Lightbulb, MessagesSquare } from "lucide-react";
@@ -15,7 +16,11 @@ import { FeedbackList } from "./feedback-list";
 import { StatusFilter } from "./status-filter";
 import { PageTransition } from "@/components/motion";
 
-export const metadata: Metadata = { title: "Feedback" };
+export const metadata: Metadata = pageMetadata({
+  title: "Feedback",
+  description: "Ideas and reports from the players at Dink n' Drive in Luyang, and the court owner's replies.",
+  path: "/feedback",
+});
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 

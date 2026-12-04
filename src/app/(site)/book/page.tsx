@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site";
 import { Suspense } from "react";
 import { CalendarDays, Clock3, Timer } from "lucide-react";
 import { Highlight, Highlights, PageHeader } from "@/components/page-header";
@@ -8,7 +9,11 @@ import { getPublicSettings } from "@/lib/settings";
 import { BookingData, BookingSkeleton, BookingSubtitle } from "./booking-data";
 import { PageTransition } from "@/components/motion";
 
-export const metadata: Metadata = { title: "Book the court" };
+export const metadata: Metadata = pageMetadata({
+  title: "Book the court",
+  description: "See which hours are free on Luyang's pickleball court, pick yours and pay with GCash. No account needed.",
+  path: "/book",
+});
 
 /**
  * /book as a full page (direct links, refresh). "Book now" on the landing page opens the
@@ -43,6 +48,8 @@ export default function BookPage() {
               </Suspense>
             </p>
             <div className="mt-5 lg:mt-0">
+              {/* The popup's title is an h2 over the same sections (h3); keep that order here too. */}
+              <h2 className="sr-only">Pick a day and your hours</h2>
               <Suspense fallback={<BookingSkeleton />}>
                 <BookingData variant="page" />
               </Suspense>
