@@ -56,7 +56,7 @@ test.describe("Feedback feed", () => {
     await expect(anon.getByText("Resolved", { exact: true })).toBeVisible();
     await expect(anon.getByRole("img", { name: /Photo [12] of 2 posted by Anonymous/ })).toHaveCount(2);
     await expect(anon.getByRole("region", { name: /^Reply from / })).toHaveCount(0);
-    for (const src of await anon.getByRole("img").evaluateAll((imgs) => imgs.map((i) => (i as HTMLImageElement).currentSrc))) {
+    for (const src of await anon.getByRole("img").evaluateAll((imgs) => imgs.map((i) => (i as HTMLImageElement).src))) {
       expect(src).not.toContain(author.id);
       expect(src).toContain("/_next/image?"); // resized to the screen, not the uploaded file
     }
