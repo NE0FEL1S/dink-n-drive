@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { NO_INDEX } from "@/lib/site";
 import { Suspense } from "react";
 import { AuthSplit } from "@/components/auth-split";
 import { Eyebrow } from "@/components/ui/card";
@@ -8,7 +9,7 @@ import { safeNextPath } from "@/lib/safe-next";
 import { ProfileForm } from "./profile-form";
 import { PageTransition } from "@/components/motion";
 
-export const metadata: Metadata = { title: "Profile" };
+export const metadata: Metadata = { title: "Profile", robots: NO_INDEX };
 
 export default function ProfilePage({ searchParams }: PageProps<"/profile">) {
   return (

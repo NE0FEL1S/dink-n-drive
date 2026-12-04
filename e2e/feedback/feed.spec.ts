@@ -58,6 +58,7 @@ test.describe("Feedback feed", () => {
     await expect(anon.getByRole("region", { name: /^Reply from / })).toHaveCount(0);
     for (const src of await anon.getByRole("img").evaluateAll((imgs) => imgs.map((i) => (i as HTMLImageElement).src))) {
       expect(src).not.toContain(author.id);
+      expect(src).toContain("/_next/image?"); // resized to the screen, not the uploaded file
     }
 
     // Deleted feedback never shows.

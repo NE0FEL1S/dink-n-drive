@@ -392,7 +392,13 @@
 @keyframes l-floatB { 0%, 100% { transform: translate(0, 0) rotate(0deg); } 50% { transform: translate(-5px, 4px) rotate(16deg); } }
 @keyframes l-floatS { 0%, 100% { transform: translate(0, 0) rotate(var(--r0, 0deg)); } 50% { transform: translate(var(--dx, 4px), var(--dy, -8px)) rotate(var(--r1, 12deg)); } }
 
-/* Hidden until the first layout pass has placed everything (avoids a flash of unpositioned parts). */
+/* Hidden until the first layout pass has placed everything (avoids a flash of unpositioned parts).
+   The text blocks too: before the script runs they sit in the stage's top-left corner, half under
+   the nav, then jump into place (a 0.55 layout shift on phones in Lighthouse). */
+.landing .l-stage:not(.l-ready) .l-panel,
+.landing .l-stage:not(.l-ready) .l-info,
+.landing .l-stage:not(.l-ready) .l-head,
+.landing .l-stage:not(.l-ready) .l-cta,
 .landing .l-stage:not(.l-ready) .l-paddle,
 .landing .l-stage:not(.l-ready) .l-ball,
 .landing .l-stage:not(.l-ready) .l-shard,

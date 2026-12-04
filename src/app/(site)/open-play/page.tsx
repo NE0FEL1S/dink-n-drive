@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site";
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -12,10 +13,11 @@ import { fetchOpenPlays } from "@/lib/open-play-feed";
 import { LevelChip, MyStatusChip, SpotsMeter } from "./session-bits";
 import { PageTransition } from "@/components/motion";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Open play",
   description: "Join an open-play session at Dink n' Drive in Luyang: see the level, the fee and who's going.",
-};
+  path: "/open-play",
+});
 
 /** Open play (SPEC §13): upcoming sessions, soonest first. Each card opens the session's page. */
 export default function OpenPlayPage() {

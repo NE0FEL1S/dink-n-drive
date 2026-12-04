@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { NO_INDEX } from "@/lib/site";
 import { Suspense } from "react";
 import { AuthSplit } from "@/components/auth-split";
 import { safeNextPath } from "@/lib/safe-next";
 import { LoginForm } from "./login-form";
 import { PageTransition } from "@/components/motion";
 
-export const metadata: Metadata = { title: "Log in" };
+export const metadata: Metadata = { title: "Log in", robots: NO_INDEX };
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
