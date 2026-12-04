@@ -66,8 +66,12 @@ test.describe("Admin customers", () => {
     await expect(card).toContainText("Account");
     await expect(card).toContainText("₱0");
 
-    await page.getByRole("combobox", { name: "Sort by" }).selectOption("spent");
-    await expect(page).toHaveURL(/sort=spent/);
+    // The select submits from React's onChange: a change made before the page has hydrated does
+    // nothing (a person would pick again), so pick again until the page reacts.
+    await expect(async () => {
+      await page.getByRole("combobox", { name: "Sort by" }).selectOption("spent");
+      await expect(page).toHaveURL(/sort=spent/, { timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
     await expect(page).toHaveURL(/q=/);
     await expect(customer(page, cust.fullName)).toBeVisible();
 

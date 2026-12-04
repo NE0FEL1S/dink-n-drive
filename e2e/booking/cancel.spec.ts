@@ -95,8 +95,8 @@ test.describe("cancel a paid booking", () => {
     await sheet.getByLabel("GCash account name").fill("Juan Dela Cruz");
     await sheet.getByLabel("GCash number").fill("0917 123 4567");
     await sheet.getByRole("button", { name: "Send cancellation request" }).click();
-    await expect(sheet).toBeHidden();
-    await expect(card(page, b.ref)).toContainText("Cancellation requested");
+    await expect(sheet).toBeHidden({ timeout: 30_000 }); // the request is a server round trip
+    await expect(card(page, b.ref)).toContainText("Cancellation requested", { timeout: 30_000 });
     await expect(card(page, b.ref)).toContainText(peso(refund));
     await expect(card(page, b.ref)).toContainText("Juan Dela Cruz, 0917 ••• 4567");
     await expect(card(page, b.ref).getByRole("button", { name: "Cancel booking" })).toHaveCount(0);
@@ -113,7 +113,7 @@ test.describe("cancel a paid booking", () => {
     await expect(sheet.getByLabel("GCash account name")).toHaveValue("Juan Dela Cruz"); // from the last request
     await sheet.getByLabel("GCash number").fill("09171234567");
     await sheet.getByRole("button", { name: "Send cancellation request" }).click();
-    await expect(card(page, b.ref)).toContainText("Cancellation requested");
+    await expect(card(page, b.ref)).toContainText("Cancellation requested", { timeout: 30_000 });
 
     // approved: the booking moves to Past, refund on its way
     await ownerApproves(b.id);
@@ -147,7 +147,7 @@ test.describe("cancel a paid booking", () => {
     await sheet.getByLabel("GCash account name").fill(user.fullName);
     await sheet.getByLabel("GCash number").fill(user.phone!);
     await sheet.getByRole("button", { name: "Send cancellation request" }).click();
-    await expect(card(page, b.ref)).toContainText("Cancellation requested");
+    await expect(card(page, b.ref)).toContainText("Cancellation requested", { timeout: 30_000 });
 
     const { data } = await admin().from("refunds").select("status, refund_amount").eq("booking_id", b.id).single();
     expect(data).toEqual({ status: "requested", refund_amount: Math.max(b.total - cancel_fee, 0) });

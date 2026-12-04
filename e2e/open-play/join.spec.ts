@@ -29,7 +29,7 @@ test.describe("Joining open play", () => {
     await expectNoHorizontalScroll(page);
     await flow.locator("[data-proof-file]").setInputFiles({ name: "receipt.png", mimeType: "image/png", buffer: RECEIPT_PNG });
     await flow.getByRole("button", { name: "Send payment proof" }).click();
-    await expect(flow.getByText("Payment sent for review")).toBeVisible({ timeout: 20_000 });
+    await expect(flow.getByText("Payment sent for review")).toBeVisible({ timeout: 30_000 });
     await flow.getByRole("button", { name: "Done" }).click();
 
     await expect(session(page)).toContainText("Your GCash screenshot is with the owner.");

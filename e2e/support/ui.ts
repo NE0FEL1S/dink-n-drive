@@ -26,7 +26,9 @@ export async function signIn(page: Page, user: Pick<TestUser, "email" | "passwor
   await button(page, "Log in").click();
   // The redirect renders the next page inside the action's response; a cold `next dev`
   // compiling that route for several workers at once can take longer than the default 10 s.
-  await expect(page).not.toHaveURL(/\/login/, { timeout: 20_000 });
+  // In CI on staging, a busy moment (e.g. a cancelled run deleting its data next to this one)
+  // once made the log-in request itself take 18.8 s, so allow well beyond that.
+  await expect(page).not.toHaveURL(/\/login/, { timeout: 35_000 });
 }
 
 /** DESIGN.md §7: no screen may scroll sideways at phone widths. */

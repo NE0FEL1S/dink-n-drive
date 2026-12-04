@@ -50,12 +50,18 @@ export type TestUser = { id: string; email: string; password: string; fullName: 
 export async function createTestUser(label: string, { complete = true } = {}): Promise<TestUser> {
   const email = testEmail(label);
   const fullName = `E2E ${label}`;
-  const { data, error } = await admin().auth.admin.createUser({
-    email,
-    password: TEST_PASSWORD,
-    email_confirm: true,
-    user_metadata: { full_name: fullName },
-  });
+  const create = () =>
+    admin().auth.admin.createUser({ email, password: TEST_PASSWORD, email_confirm: true, user_metadata: { full_name: fullName } });
+  let { data, error } = await create();
+  // one retry on a network blip (seen in CI as "fetch failed"); a half-done first try shows up as
+  // "already registered", so look the user up instead of failing
+  if (error?.message === "fetch failed") {
+    ({ data, error } = await create());
+    if (error && /already (been )?registered|email_exists/i.test(`${error.code} ${error.message}`)) {
+      const existing = await findUserByEmail(email);
+      if (existing) ({ data, error } = { data: { user: existing }, error: null });
+    }
+  }
   if (error || !data.user) throw new Error(`createTestUser(${label}): ${error?.message}`);
 
   let phone: string | null = null;
@@ -68,6 +74,17 @@ export async function createTestUser(label: string, { complete = true } = {}): P
     if (profileError) throw new Error(`createTestUser(${label}) profile: ${profileError.message}`);
   }
   return { id: data.user.id, email, password: TEST_PASSWORD, fullName, phone };
+}
+
+/** The auth user with this email, or null (pages through every user). */
+async function findUserByEmail(email: string) {
+  for (let page = 1; ; page++) {
+    const { data, error } = await admin().auth.admin.listUsers({ page, perPage: 1000 });
+    if (error) return null;
+    const found = data.users.find((u) => u.email === email);
+    if (found) return found;
+    if (data.users.length < 1000) return null;
+  }
 }
 
 /** A tagged account with the owner role (deleted with the rest of the run's users). */
