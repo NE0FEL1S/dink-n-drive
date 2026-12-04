@@ -12,17 +12,25 @@ import { initials, peso } from "@/lib/format";
 import { gcashQr, type GcashQr } from "@/lib/gcash";
 import { LEVEL_LABELS } from "@/lib/open-play";
 import { fetchOpenPlay, fetchOpenPlayPlayers, type PublicSession } from "@/lib/open-play-feed";
+import { openPlayShare } from "@/lib/open-play-public";
+import { NO_INDEX, pageMetadata } from "@/lib/site";
 import { getPublicSettings } from "@/lib/settings";
 import { LevelChip, SpotsMeter } from "../session-bits";
 import { CancelSpotButton, JoinButton, PayNowButton } from "../join-sheet";
 import { ShareButton } from "../share-button";
 import { PageTransition } from "@/components/motion";
 
-export const metadata: Metadata = { title: "Open play" };
-
 type Params = Promise<{ id: string }>;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** A shared link previews as the session itself: day, hours, level, fee and spots. */
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { id } = await params;
+  const share = UUID.test(id) ? await openPlayShare(id) : null;
+  if (!share) return { title: "Open play", robots: NO_INDEX };
+  return pageMetadata({ ...share, path: `/open-play/${id}` });
+}
 
 /**
  * One open-play session (SPEC §13): the details, the viewer's way in (log in, complete the

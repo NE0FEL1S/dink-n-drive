@@ -22,13 +22,13 @@ export function CebuClock({ className = "" }: { className?: string }) {
 
   return (
     <span
-      aria-label={time ? `Cebu time ${time}` : "Current time in Cebu"}
       className={`h-10 items-center gap-2 rounded-[12px] bg-white/60 py-0 pr-3.5 pl-2.5 leading-[1.1] whitespace-nowrap text-navy-900 shadow-[inset_0_0_0_1px_rgb(15_27_51/0.07)] ${className}`}
     >
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-[18px] flex-none text-[#EC6620]">
         <circle cx="12" cy="12" r="9" />
         <path d="M12 7.5V12l3 2" />
       </svg>
+      <span className="sr-only">{time ? `Cebu time ${time}` : "Current time in Cebu"}</span>
       <span aria-hidden="true">
         <b className="block min-w-[58px] text-sm font-extrabold tabular-nums">{time ?? " "}</b>
         <small className="block text-[10.5px] font-bold tracking-[0.06em] text-slate-500 uppercase">Cebu time</small>

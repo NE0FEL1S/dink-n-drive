@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Camera, MessageCircleHeart, Users } from "lucide-react";
@@ -11,7 +12,11 @@ import { FeedList } from "./feed-list";
 import { SideColumn } from "./side-column";
 import { PageTransition } from "@/components/motion";
 
-export const metadata: Metadata = { title: "Community" };
+export const metadata: Metadata = pageMetadata({
+  title: "Community",
+  description: "Photos, game invites and news from the players at Dink n' Drive, Luyang's pickleball court.",
+  path: "/community",
+});
 
 /**
  * Community feed (SPEC §7): anyone can browse; posting, reacting and commenting need an

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { NO_INDEX } from "@/lib/site";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { CalendarDays, RotateCcw, Timer } from "lucide-react";
@@ -13,7 +14,7 @@ import { BookingList } from "./booking-list";
 import { OpenPlaySection } from "./open-play-section";
 import { PageTransition } from "@/components/motion";
 
-export const metadata: Metadata = { title: "My bookings" };
+export const metadata: Metadata = { title: "My bookings", robots: NO_INDEX };
 
 /**
  * My Bookings (SPEC §4): signed-in customers see their account's bookings (plus any guest

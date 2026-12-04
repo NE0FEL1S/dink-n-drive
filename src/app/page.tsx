@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AccountArea } from "@/components/account-area";
 import { hourLabel, hourWords, peso } from "@/lib/format";
@@ -5,6 +6,9 @@ import { getNextOpenPlay } from "@/lib/open-play-teaser";
 import { getPublicSettings } from "@/lib/settings";
 import { LandingScene, type LandingCopy } from "./_landing/landing-scene";
 import "./landing.css";
+
+// The title, description and share card come from the root layout.
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 // Landing page: one screen, no scrolling (DESIGN.md §5). Prices and hours come from `settings`.
 export default async function Home() {
