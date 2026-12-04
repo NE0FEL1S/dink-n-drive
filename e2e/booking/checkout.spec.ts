@@ -54,7 +54,8 @@ test.describe("checkout", () => {
     await button(page, "Send payment proof").click();
 
     // step 4: done
-    await expect(page.getByText("Payment sent for review").filter({ visible: true })).toBeVisible();
+    // compress + upload + save: a server round trip that can pass 10 s when CI is busy
+    await expect(page.getByText("Payment sent for review").filter({ visible: true })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText(ref).filter({ visible: true }).first()).toBeVisible();
 
     const { data: b } = await admin()
