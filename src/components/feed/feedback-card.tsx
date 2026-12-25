@@ -5,6 +5,7 @@ import { photoSize, postTimeLabel, type ReactionType, type Viewer } from "@/lib/
 import { ANONYMOUS_NAME, feedbackPhotoUrl, type FeedbackItem } from "@/lib/feedback";
 import { manilaDateTime } from "@/lib/format";
 import { FeedCard } from "./feed-card";
+import { CommentsSection, type CommentsToggle } from "./comments-section";
 import { ReactionBar } from "./reaction-bar";
 
 /**
@@ -19,7 +20,8 @@ export function FeedbackCard({
   eager = false,
   menu,
   onReact,
-  onComments,
+  comments,
+  className,
 }: {
   item: FeedbackItem;
   nowMs: number;
@@ -30,7 +32,9 @@ export function FeedbackCard({
   /** The ⋯ menu (own feedback). */
   menu?: ReactNode;
   onReact?: (type: ReactionType | null) => Promise<void>;
-  onComments?: () => void;
+  /** The comments under the card: whether they show, and the thread itself. */
+  comments: CommentsToggle;
+  className?: string;
 }) {
   const anonymous = item.author_name === null;
   const name = item.author_name ?? ANONYMOUS_NAME;
@@ -38,6 +42,7 @@ export function FeedbackCard({
 
   return (
     <FeedCard
+      className={className}
       label={`Feedback from ${name}`}
       authorName={name}
       createdAt={item.created_at}
@@ -62,16 +67,21 @@ export function FeedbackCard({
         </div>
       }
       footer={
-        <ReactionBar
-          likeCount={item.like_count}
-          hahaCount={item.haha_count}
-          commentCount={item.comment_count}
-          myReaction={item.my_reaction}
-          viewer={viewer}
-          returnPath="/feedback"
-          onReact={onReact}
-          onComments={onComments}
-        />
+        <>
+          <ReactionBar
+            likeCount={item.like_count}
+            hahaCount={item.haha_count}
+            commentCount={item.comment_count}
+            myReaction={item.my_reaction}
+            viewer={viewer}
+            returnPath="/feedback"
+            onReact={onReact}
+            onComments={comments.toggle}
+            commentsOpen={comments.open}
+            commentsId={comments.id}
+          />
+          <CommentsSection comments={comments} />
+        </>
       }
     >
       {item.owner_reply && (

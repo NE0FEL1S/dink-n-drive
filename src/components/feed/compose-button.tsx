@@ -25,7 +25,10 @@ export function ComposeButton({
 }) {
   const className = buttonClass(
     "cta",
-    "fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 min-h-14 touch-manipulation px-6 text-[17px] shadow-[0_10px_28px_rgb(191_74_18/0.35)] min-[390px]:right-5 sm:right-8 sm:bottom-8",
+    "fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 min-h-14 touch-manipulation px-6 text-[17px] shadow-[0_10px_28px_rgb(191_74_18/0.35)] min-[390px]:right-5 sm:right-8 sm:bottom-8 " +
+      // Steps aside while someone writes a comment, so it never covers their send button. It comes
+      // back after a moment: tapping Send on an iPhone drops the focus before the tap lands.
+      "[body:has([data-comment-box]_:focus)_&]:invisible [body:not(:has([data-comment-box]_:focus))_&]:[transition:visibility_0s_400ms]",
   );
   const content = (
     <>

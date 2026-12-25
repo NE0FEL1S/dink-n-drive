@@ -15,12 +15,15 @@ type Props = {
   returnPath: string;
   /** Members: pick a reaction (null = remove). Resolves when the server has answered. */
   onReact?: (type: ReactionType | null) => Promise<void>;
-  /** Opens the comments (everyone can read them). */
+  /** Shows or hides the comments under the card (everyone can read them). */
   onComments?: () => void;
+  commentsOpen?: boolean;
+  /** Id of the comments section; the button gets `<id>-toggle`. */
+  commentsId?: string;
 };
 
 const itemClass =
-  "flex min-h-12 items-center gap-1.5 rounded-full px-3 text-[15px] font-semibold tabular-nums whitespace-nowrap " +
+  "flex min-h-12 items-center gap-1.5 rounded-full px-2 text-[15px] font-semibold tabular-nums min-[390px]:px-3 whitespace-nowrap " +
   "touch-manipulation transition-[transform,background-color,color] duration-150 active:scale-[0.96]";
 const idleClass = "text-navy-700 hover:bg-ice-50 active:bg-ice-100";
 const mineClass = "bg-orange-50 text-orange-600 hover:bg-orange-50 active:bg-orange-50";
@@ -29,6 +32,8 @@ const REACTIONS: { type: ReactionType; emoji: string; label: string }[] = [
   { type: "like", emoji: "👍", label: "Like" },
   { type: "haha", emoji: "😂", label: "Haha" },
 ];
+
+export const commentsToggleId = (commentsId: string) => `${commentsId}-toggle`;
 
 function commentText(n: number) {
   if (n === 0) return "Comment";
@@ -39,9 +44,9 @@ function commentText(n: number) {
  * 👍 / 😂 with counts, and the comments button (SPEC §7, DESIGN §5). Members tap to react,
  * tap again to remove, or tap the other one to switch. Guests are sent to log in, and
  * signed-in users without a name + phone to their profile, because reacting needs a
- * complete profile. Anyone can open the comments.
+ * complete profile. Anyone can show the comments.
  */
-export function ReactionBar({ likeCount, hahaCount, commentCount, myReaction, viewer, returnPath, onReact, onComments }: Props) {
+export function ReactionBar({ likeCount, hahaCount, commentCount, myReaction, viewer, returnPath, onReact, onComments, commentsOpen = false, commentsId }: Props) {
   const [busy, setBusy] = useState(false);
   const gate =
     viewer === "guest"
@@ -98,7 +103,14 @@ export function ReactionBar({ likeCount, hahaCount, commentCount, myReaction, vi
       })}
 
       {onComments ? (
-        <button type="button" onClick={onComments} className={`${itemClass} ${idleClass} ml-auto`}>
+        <button
+          type="button"
+          id={commentsId && commentsToggleId(commentsId)}
+          onClick={onComments}
+          aria-expanded={commentsOpen}
+          aria-controls={commentsOpen ? commentsId : undefined}
+          className={`${itemClass} ${idleClass} ml-auto scroll-my-24`}
+        >
           <MessageCircle className="size-5" aria-hidden="true" />
           {commentText(commentCount)}
         </button>

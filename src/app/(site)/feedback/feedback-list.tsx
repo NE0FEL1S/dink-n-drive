@@ -4,6 +4,7 @@ import { useCallback, useState, useTransition } from "react";
 import Link from "next/link";
 import { MessageSquareText } from "lucide-react";
 import { CommentThread } from "@/components/feed/comment-thread";
+import { useCommentToggles } from "@/components/feed/comments-section";
 import { ComposeButton } from "@/components/feed/compose-button";
 import { FeedbackCard } from "@/components/feed/feedback-card";
 import { Button, ButtonLink, Spinner } from "@/components/ui/button";
@@ -40,7 +41,7 @@ export function FeedbackList({ status, initialItems, initialHasMore, serverNow, 
   const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
   const [composing, setComposing] = useState(false);
-  const [commentsFor, setCommentsFor] = useState<FeedbackItem | null>(null);
+  const toggles = useCommentToggles();
   const [toast, setToast] = useState<{ tone: "success" | "error"; text: string } | null>(null);
   const dismissToast = useCallback(() => setToast(null), []);
 
@@ -125,7 +126,20 @@ export function FeedbackList({ status, initialItems, initialHasMore, serverNow, 
                 ) : undefined
               }
               onReact={viewer === "member" ? (type) => react(item, type) : undefined}
-              onComments={() => setCommentsFor(item)}
+              // side by side on laptops: an open thread doesn't stretch the card next to it
+              className={toggles.isOpen(items[i % 2 ? i - 1 : i + 1]?.id) || toggles.isOpen(items[i].id) ? "xl:self-start" : undefined}
+              comments={toggles.forCard(item.id, (hide) => (
+                <CommentThread
+                  viewer={viewer}
+                  returnPath="/feedback"
+                  load={() => loadFeedbackComments(item.id)}
+                  add={(body) => addFeedbackComment({ feedbackId: item.id, body })}
+                  remove={deleteFeedbackComment}
+                  onCountChange={(count) => update(item.id, { comment_count: count })}
+                  onHide={hide}
+                  writeNote={item.is_mine && item.is_anonymous ? "Your feedback is anonymous, but your comments show your name." : undefined}
+                />
+              ))}
             />
           ))}
 
@@ -146,21 +160,6 @@ export function FeedbackList({ status, initialItems, initialHasMore, serverNow, 
       )}
 
       <ComposeButton viewer={viewer} label="Feedback" action="give feedback" returnPath="/feedback" onCompose={() => setComposing(true)} />
-
-      <Sheet open={commentsFor !== null} onClose={() => setCommentsFor(null)} title="Comments">
-        {commentsFor && (
-          <CommentThread
-            key={commentsFor.id}
-            viewer={viewer}
-            returnPath="/feedback"
-            load={() => loadFeedbackComments(commentsFor.id)}
-            add={(body) => addFeedbackComment({ feedbackId: commentsFor.id, body })}
-            remove={deleteFeedbackComment}
-            onCountChange={(count) => update(commentsFor.id, { comment_count: count })}
-            writeNote={commentsFor.is_mine && commentsFor.is_anonymous ? "Your feedback is anonymous, but your comments show your name." : undefined}
-          />
-        )}
-      </Sheet>
 
       {me && (
         <Sheet open={composing} onClose={() => setComposing(false)} title="Give feedback">

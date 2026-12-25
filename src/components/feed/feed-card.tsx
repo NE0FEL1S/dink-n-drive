@@ -24,6 +24,7 @@ type Props = {
   children?: ReactNode;
   /** Reaction bar / comments. */
   footer?: ReactNode;
+  className?: string;
 };
 
 /**
@@ -31,11 +32,11 @@ type Props = {
  * laptops for Community:
  * white card, author initials + name + time, the text, 0–2 photos, then the footer.
  */
-export function FeedCard({ label, authorName, createdAt, editedAt, meta, nowMs, text, photos, eager, avatar, aside, children, footer }: Props) {
+export function FeedCard({ label, authorName, createdAt, editedAt, meta, nowMs, text, photos, eager, avatar, aside, children, footer, className = "" }: Props) {
   return (
     <article
       aria-label={label}
-      className="flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-line bg-white shadow-[var(--shadow-soft)]"
+      className={`flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-line bg-white shadow-[var(--shadow-soft)] ${className}`}
     >
       <header className="flex items-center gap-3 px-4 pt-4 min-[390px]:px-5">
         {avatar ?? (
