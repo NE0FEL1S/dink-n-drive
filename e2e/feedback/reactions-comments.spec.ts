@@ -1,11 +1,12 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { admin, createTestUser, runId } from "../support/admin";
 import { insertTestFeedback, insertTestFeedbackComment } from "../support/feedback";
 import { signIn } from "../support/ui";
 
 const feedbackCard = (page: Page, message: string) =>
   page.getByRole("article").filter({ visible: true }).filter({ hasText: message });
-const sheet = (page: Page) => page.getByRole("dialog").filter({ visible: true });
+/** The comments open inside the card, under the reaction bar. */
+const thread = (card: Locator) => card.getByRole("region", { name: "Comments" });
 
 async function reactionRows(feedbackId: string) {
   const { data } = await admin().from("reactions").select("type").eq("feedback_id", feedbackId);
@@ -24,6 +25,8 @@ test.describe("Feedback reactions and comments", () => {
     await expect(card.getByRole("button", { name: "Like, 1" })).toHaveAttribute("aria-pressed", "true");
     await expect.poll(() => reactionRows(item.id)).toEqual(["like"]);
 
+    // Taps are ignored while the last reaction is still saving.
+    await expect(card.getByRole("button", { name: "Haha, 0" })).not.toHaveAttribute("aria-busy", "true");
     await card.getByRole("button", { name: "Haha, 0" }).click();
     await expect(card.getByRole("button", { name: "Haha, 1" })).toHaveAttribute("aria-pressed", "true");
     await expect(card.getByRole("button", { name: "Like, 0" })).toHaveAttribute("aria-pressed", "false");
@@ -46,8 +49,7 @@ test.describe("Feedback reactions and comments", () => {
 
     const card = feedbackCard(page, `Talk fb ${tag}`);
     await card.getByRole("button", { name: "1 comment" }).click();
-    const comments = sheet(page);
-    await expect(comments.getByRole("heading", { name: "Comments" })).toBeVisible();
+    const comments = thread(card);
     const theirs = comments.getByRole("listitem", { name: "Comment by E2E critic" });
     await expect(theirs).toContainText("Anyone else notice this?");
     await expect(theirs.getByRole("button", { name: "Delete" })).toHaveCount(0);
@@ -80,7 +82,7 @@ test.describe("Feedback reactions and comments", () => {
     await signIn(page, author, "/feedback");
 
     await feedbackCard(page, message).getByRole("button", { name: "Comment", exact: true }).click();
-    const comments = sheet(page);
+    const comments = thread(feedbackCard(page, message));
     await expect(comments.getByText("Your feedback is anonymous, but your comments show your name.")).toBeVisible();
     await comments.getByLabel("Write a comment").fill("Thanks for fixing it!");
     await comments.getByRole("button", { name: "Send comment" }).click();
@@ -99,7 +101,7 @@ test.describe("Feedback reactions and comments", () => {
 
     await page.goto("/feedback");
     await feedbackCard(page, message).getByRole("button", { name: "1 comment" }).click();
-    const comments = sheet(page);
+    const comments = thread(feedbackCard(page, message));
     await expect(comments.getByRole("listitem", { name: "Comment by E2E critic" })).toContainText("Fixed now, thanks!");
     await expect(comments.getByLabel("Write a comment")).toHaveCount(0);
     await comments.getByRole("link", { name: "Log in to comment" }).click();

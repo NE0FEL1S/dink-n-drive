@@ -163,7 +163,7 @@ Opening hours are checked in the function, not by a CHECK constraint, because th
 - Post = **1–2 photos** (required, compressed in the browser) + optional caption (up to 2,000 characters).
 - The author can edit the caption (shown as "edited"); photos can't be changed after posting. The author can delete their own post or comment (soft delete). Comments can't be edited.
 - Reactions: 👍 Like and 😂 Haha (one reaction per user per post; can switch or remove).
-- Comments (text).
+- Comments (text), shown inside the post's card: newest 3 first, then "View earlier comments"; they can be hidden again.
 - Owner can delete any post or comment (soft delete). Deleting a post also removes its photos from storage, because the public bucket would keep serving them.
 - Rate limits, enforced in the database: **5 posts per hour** and **30 comments per hour** per user.
 - Authors appear by `full_name` only (served through a public view). Phone and email are never shown.

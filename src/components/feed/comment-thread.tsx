@@ -2,7 +2,6 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { SendHorizontal } from "lucide-react";
-import { useCloseGuard } from "@/components/close-guard";
 import { Button, ButtonLink, Spinner } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/field";
 import { initials, manilaDateTime } from "@/lib/format";
@@ -19,28 +18,33 @@ type Props = {
   remove: (commentId: string) => Promise<Result>;
   /** Told the live count whenever it changes, so the card's "n comments" stays right. */
   onCountChange: (count: number) => void;
+  /** "Hide comments": folds the thread away again. */
+  onHide: () => void;
   /** A line above the write box for members (e.g. that comments show your name). */
   writeNote?: string;
 };
 
+/** How many comments show at first (the newest), and how many more each "View earlier" adds. */
+const FIRST_SHOWN = 3;
+const SHOW_MORE = 10;
+
 const BODY_MAX = 1000;
 
 /**
- * Comments under a post or a feedback item. Oldest first; members write at the
- * bottom (the box stays pinned while the list scrolls) and can delete their own. Guests and
- * incomplete profiles read, with a button to log in / finish their profile instead of the box.
+ * Comments inside a post or feedback card, under the reaction bar. Oldest first, starting with
+ * the newest few ("View earlier comments" brings back the rest). Members write at the bottom and
+ * can delete their own. Guests and incomplete profiles read, with a button to log in / finish
+ * their profile instead of the box.
  */
-export function CommentThread({ viewer, returnPath, load, add, remove, onCountChange, writeNote }: Props) {
+export function CommentThread({ viewer, returnPath, load, add, remove, onCountChange, onHide, writeNote }: Props) {
   const [comments, setComments] = useState<FeedComment[] | null>(null);
+  const [shown, setShown] = useState(FIRST_SHOWN);
   const [now, setNow] = useState(0);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [sending, startSending] = useTransition();
-  const endRef = useRef<HTMLDivElement>(null);
   const boxId = useId();
-
-  useCloseGuard(body.trim() && !sending ? "Discard your comment?" : null);
 
   // load/onCountChange are recreated by the parent on every render; only the first load matters.
   const loadRef = useRef(load);
@@ -71,10 +75,10 @@ export function CommentThread({ viewer, returnPath, load, add, remove, onCountCh
       if (!result.ok) return setError(result.error);
       const next = [...(comments ?? []), result.comment];
       setComments(next);
+      setShown((n) => n + 1); // the new one doesn't push an older one out of view
       setNow(Date.now());
       setBody("");
       countRef.current(next.length);
-      requestAnimationFrame(() => endRef.current?.scrollIntoView({ block: "nearest" }));
     });
   };
 
@@ -84,6 +88,8 @@ export function CommentThread({ viewer, returnPath, load, add, remove, onCountCh
     countRef.current(next.length);
   };
 
+  const earlier = Math.max(0, (comments?.length ?? 0) - shown);
+
   const gate =
     viewer === "guest"
       ? { href: `/login?next=${encodeURIComponent(returnPath)}`, label: "Log in to comment" }
@@ -92,7 +98,12 @@ export function CommentThread({ viewer, returnPath, load, add, remove, onCountCh
         : null;
 
   return (
-    <div className="grid gap-4 pt-1">
+    <div className="grid gap-3 border-t border-line px-4 pt-3 pb-4 min-[390px]:px-5">
+      {earlier > 0 && (
+        <button type="button" onClick={() => setShown((n) => n + SHOW_MORE)} className={`${linkClass} justify-self-start`}>
+          View {earlier} earlier {earlier === 1 ? "comment" : "comments"}
+        </button>
+      )}
       {loadError ? (
         <FormMessage tone="error">{loadError}</FormMessage>
       ) : comments === null ? (
@@ -105,17 +116,17 @@ export function CommentThread({ viewer, returnPath, load, add, remove, onCountCh
           ))}
         </div>
       ) : comments.length === 0 ? (
-        <p className="py-4 text-center text-[15px] text-slate-500">No comments yet. Start the conversation.</p>
+        <p className="py-2 text-center text-[15px] text-slate-500">No comments yet. Start the conversation.</p>
       ) : (
-        <ul className="grid gap-4" aria-label="Comments">
-          {comments.map((comment) => (
+        <ul className="grid gap-3" aria-label="Comments">
+          {comments.slice(earlier).map((comment) => (
             <CommentRow key={comment.id} comment={comment} nowMs={now} remove={remove} onRemoved={() => removed(comment.id)} />
           ))}
         </ul>
       )}
-      <div ref={endRef} />
 
-      <div className="sticky bottom-0 -mx-4 border-t border-line bg-white px-4 pt-3 sm:-mx-6 sm:px-6">
+      {/* data-comment-box: the floating + Post button steps aside while someone writes here */}
+      <div data-comment-box>
         {gate ? (
           <ButtonLink href={gate.href} variant="secondary" className="w-full">
             {gate.label}
@@ -171,9 +182,19 @@ export function CommentThread({ viewer, returnPath, load, add, remove, onCountCh
           </div>
         )}
       </div>
+
+      <button type="button" onClick={onHide} className={`${linkClass} -mb-2 justify-self-start`}>
+        Hide comments
+      </button>
     </div>
   );
 }
+
+const linkClass =
+  "-my-1 min-h-12 touch-manipulation text-sm font-semibold text-glacier-700 underline-offset-4 hover:underline";
+
+/** Long comments start folded at five lines. */
+const isLong = (body: string) => body.length > 240 || body.split("\n").length > 5;
 
 function CommentRow({
   comment,
@@ -187,6 +208,8 @@ function CommentRow({
   onRemoved: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const long = isLong(comment.body);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -201,7 +224,21 @@ function CommentRow({
       <div className="min-w-0 flex-1">
         <div className="rounded-[var(--radius-control)] bg-ice-50 px-3.5 py-2.5">
           <p className="truncate text-sm leading-5 font-bold text-navy-900">{comment.author_name}</p>
-          <p className="text-[15px] leading-6 [overflow-wrap:anywhere] whitespace-pre-line text-navy-700">{comment.body}</p>
+          <p
+            className={`text-[15px] leading-6 [overflow-wrap:anywhere] whitespace-pre-line text-navy-700 ${long && !expanded ? "line-clamp-5" : ""}`}
+          >
+            {comment.body}
+          </p>
+          {long && (
+            <button
+              type="button"
+              aria-expanded={expanded}
+              onClick={() => setExpanded((v) => !v)}
+              className="-my-2.5 min-h-12 touch-manipulation text-sm font-semibold text-slate-500 hover:underline"
+            >
+              {expanded ? "See less" : "See more"}
+            </button>
+          )}
         </div>
         <div className="flex min-h-8 flex-wrap items-center gap-x-1 pl-3.5 text-sm text-slate-500">
           <time dateTime={comment.created_at} title={manilaDateTime(comment.created_at)} suppressHydrationWarning>
