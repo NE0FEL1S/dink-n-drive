@@ -3,6 +3,7 @@
 import { useCallback, useState, useTransition } from "react";
 import { Camera } from "lucide-react";
 import { CommentThread } from "@/components/feed/comment-thread";
+import { useCommentToggles } from "@/components/feed/comments-section";
 import { ComposeButton } from "@/components/feed/compose-button";
 import { PostCard } from "@/components/feed/post-card";
 import { Button, ButtonLink, Spinner } from "@/components/ui/button";
@@ -34,7 +35,7 @@ export function FeedList({ initialPosts, initialHasMore, serverNow, viewer, me }
   const [pending, startTransition] = useTransition();
   const [composing, setComposing] = useState(false);
   const [toast, setToast] = useState<{ tone: "success" | "error"; text: string } | null>(null);
-  const [commentsFor, setCommentsFor] = useState<string | null>(null);
+  const toggles = useCommentToggles();
   const dismissToast = useCallback(() => setToast(null), []);
 
   const loadMore = () => {
@@ -116,7 +117,19 @@ export function FeedList({ initialPosts, initialHasMore, serverNow, viewer, me }
                 ) : undefined
               }
               onReact={viewer === "member" ? (type) => react(post, type) : undefined}
-              onComments={() => setCommentsFor(post.id)}
+              // side by side on laptops: an open thread doesn't stretch the card next to it
+              className={toggles.isOpen(posts[i % 2 ? i - 1 : i + 1]?.id) || toggles.isOpen(posts[i].id) ? "xl:self-start" : undefined}
+              comments={toggles.forCard(post.id, (hide) => (
+                <CommentThread
+                  viewer={viewer}
+                  returnPath="/community"
+                  load={() => loadComments(post.id)}
+                  add={(body) => addComment({ postId: post.id, body })}
+                  remove={deleteComment}
+                  onCountChange={(count) => update(post.id, { comment_count: count })}
+                  onHide={hide}
+                />
+              ))}
             />
           ))}
 
@@ -137,20 +150,6 @@ export function FeedList({ initialPosts, initialHasMore, serverNow, viewer, me }
       )}
 
       <ComposeButton viewer={viewer} label="Post" action="post" returnPath="/community" onCompose={() => setComposing(true)} />
-
-      <Sheet open={commentsFor !== null} onClose={() => setCommentsFor(null)} title="Comments">
-        {commentsFor && (
-          <CommentThread
-            key={commentsFor}
-            viewer={viewer}
-            returnPath="/community"
-            load={() => loadComments(commentsFor)}
-            add={(body) => addComment({ postId: commentsFor, body })}
-            remove={deleteComment}
-            onCountChange={(count) => update(commentsFor, { comment_count: count })}
-          />
-        )}
-      </Sheet>
 
       {me && (
         <Sheet open={composing} onClose={() => setComposing(false)} title="New post">
