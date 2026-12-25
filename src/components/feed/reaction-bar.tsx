@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { MessageCircle } from "lucide-react";
 import type { ReactionType, Viewer } from "@/lib/community";
+import { HahaIcon } from "./haha-icon";
 
 type Props = {
   likeCount: number;
@@ -28,9 +29,9 @@ const itemClass =
 const idleClass = "text-navy-700 hover:bg-ice-50 active:bg-ice-100";
 const mineClass = "bg-orange-50 text-orange-600 hover:bg-orange-50 active:bg-orange-50";
 
-const REACTIONS: { type: ReactionType; emoji: string; label: string }[] = [
-  { type: "like", emoji: "👍", label: "Like" },
-  { type: "haha", emoji: "😂", label: "Haha" },
+const REACTIONS: { type: ReactionType; icon: ReactNode; label: string }[] = [
+  { type: "like", icon: "👍", label: "Like" },
+  { type: "haha", icon: <HahaIcon className="size-5" />, label: "Haha" },
 ];
 
 export const commentsToggleId = (commentsId: string) => `${commentsId}-toggle`;
@@ -41,7 +42,7 @@ function commentText(n: number) {
 }
 
 /**
- * 👍 / 😂 with counts, and the comments button (SPEC §7, DESIGN §5). Members tap to react,
+ * 👍 / Haha with counts, and the comments button (SPEC §7, DESIGN §5). Members tap to react,
  * tap again to remove, or tap the other one to switch. Guests are sent to log in, and
  * signed-in users without a name + phone to their profile, because reacting needs a
  * complete profile. Anyone can show the comments.
@@ -68,14 +69,14 @@ export function ReactionBar({ likeCount, hahaCount, commentCount, myReaction, vi
 
   return (
     <div className="mt-3 flex items-center gap-1 border-t border-line px-2 py-1.5 min-[390px]:px-3">
-      {REACTIONS.map(({ type, emoji, label }) => {
+      {REACTIONS.map(({ type, icon, label }) => {
         const count = counts[type];
         const mine = myReaction === type;
         const name = `${label}, ${count}`;
         const content = (
           <>
             <span aria-hidden="true" className="text-lg leading-none">
-              {emoji}
+              {icon}
             </span>
             <span aria-hidden="true">{count > 0 ? count : label}</span>
           </>
