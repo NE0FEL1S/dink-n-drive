@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { MessageCircle } from "lucide-react";
 import type { ReactionType, Viewer } from "@/lib/community";
-import { HahaIcon } from "./haha-icon";
+import { HahaIcon, LikeIcon } from "./reaction-icons";
 
 type Props = {
   likeCount: number;
@@ -30,7 +30,7 @@ const idleClass = "text-navy-700 hover:bg-ice-50 active:bg-ice-100";
 const mineClass = "bg-orange-50 text-orange-600 hover:bg-orange-50 active:bg-orange-50";
 
 const REACTIONS: { type: ReactionType; icon: ReactNode; label: string }[] = [
-  { type: "like", icon: "👍", label: "Like" },
+  { type: "like", icon: <LikeIcon className="size-5" />, label: "Like" },
   { type: "haha", icon: <HahaIcon className="size-5" />, label: "Haha" },
 ];
 
@@ -42,7 +42,7 @@ function commentText(n: number) {
 }
 
 /**
- * 👍 / Haha with counts, and the comments button (SPEC §7, DESIGN §5). Members tap to react,
+ * Like / Haha with counts, and the comments button (SPEC §7, DESIGN §5). Members tap to react,
  * tap again to remove, or tap the other one to switch. Guests are sent to log in, and
  * signed-in users without a name + phone to their profile, because reacting needs a
  * complete profile. Anyone can show the comments.

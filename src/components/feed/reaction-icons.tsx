@@ -25,3 +25,26 @@ export function HahaIcon({ className }: { className?: string }) {
     </svg>
   );
 }
+
+/** The Like reaction: a white thumbs-up (Lucide's shape, filled) on a blue circle. */
+export function LikeIcon({ className }: { className?: string }) {
+  const disc = useId();
+  return (
+    <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
+      <defs>
+        <linearGradient id={disc} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#35A7FF" />
+          <stop offset="1" stopColor="#1467E8" />
+        </linearGradient>
+      </defs>
+      <circle cx="16" cy="16" r="15" fill={`url(#${disc})`} />
+      <g transform="translate(5.4 4.8) scale(.88)">
+        <path
+          d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"
+          fill="#fff"
+        />
+        <path d="M7 10v12" stroke="#2080F2" strokeWidth="1.6" />
+      </g>
+    </svg>
+  );
+}
