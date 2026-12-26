@@ -1,5 +1,5 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
-import { admin, createTestUser, runId } from "../support/admin";
+import { expect, test, type Locator, type Page } from "../support/test";
+import { admin, attemptTag, createTestUser } from "../support/admin";
 import { insertTestComment, insertTestPost } from "../support/community";
 import { signIn } from "../support/ui";
 
@@ -15,7 +15,7 @@ async function reactionRows(postId: string) {
 
 test.describe("Reactions and comments", () => {
   test("a member likes, switches to haha, then removes it", async ({ page }, testInfo) => {
-    const caption = `React ${runId()}-${testInfo.project.name}`;
+    const caption = `React ${attemptTag(testInfo)}`;
     const [author, member] = await Promise.all([createTestUser("poster"), createTestUser("reactor")]);
     const post = await insertTestPost(author, { caption });
     await signIn(page, member, "/community");
@@ -41,7 +41,7 @@ test.describe("Reactions and comments", () => {
   });
 
   test("a member comments and deletes their own comment", async ({ page }, testInfo) => {
-    const tag = `${runId()}-${testInfo.project.name}`;
+    const tag = attemptTag(testInfo);
     const [author, member] = await Promise.all([createTestUser("poster"), createTestUser("commenter")]);
     const post = await insertTestPost(author, { caption: `Talk ${tag}` });
     await insertTestComment(author, post.id, "First! Who's playing Saturday?");
@@ -77,7 +77,7 @@ test.describe("Reactions and comments", () => {
   });
 
   test("comments start with the newest three, and hide again without losing a draft", async ({ page }, testInfo) => {
-    const caption = `Long talk ${runId()}-${testInfo.project.name}`;
+    const caption = `Long talk ${attemptTag(testInfo)}`;
     const member = await createTestUser("talker");
     const post = await insertTestPost(member, { caption });
     const long = `Long one. ${"We played until the lights went out. ".repeat(12)}The end.`;
@@ -131,7 +131,7 @@ test.describe("Reactions and comments", () => {
   });
 
   test("the 30-an-hour comment limit shows a clear message", async ({ page }, testInfo) => {
-    const caption = `Chatty ${runId()}-${testInfo.project.name}`;
+    const caption = `Chatty ${attemptTag(testInfo)}`;
     const member = await createTestUser("chatty");
     const post = await insertTestPost(member, { caption });
     const { error } = await admin()
@@ -151,7 +151,7 @@ test.describe("Reactions and comments", () => {
   });
 
   test("guests can read comments but log in to write one", async ({ page }, testInfo) => {
-    const caption = `Read only ${runId()}-${testInfo.project.name}`;
+    const caption = `Read only ${attemptTag(testInfo)}`;
     const author = await createTestUser("poster");
     const post = await insertTestPost(author, { caption });
     await insertTestComment(author, post.id, "Courts are open till midnight.");

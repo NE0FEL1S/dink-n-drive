@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../support/test";
 import { hourWords } from "../../src/lib/format";
 import { admin } from "../support/admin";
 import { expectNoHorizontalScroll, gotoLanding, heading } from "../support/ui";

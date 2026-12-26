@@ -29,6 +29,14 @@ export function runId(): string {
   return requireEnv("E2E_RUN_ID");
 }
 
+/**
+ * Marks what one attempt of a test posts. A retry gets its own tag: with the same one it found
+ * the first attempt's posts too, so one slow response failed the test twice.
+ */
+export function attemptTag(info: { project: { name: string }; repeatEachIndex: number; retry: number }): string {
+  return `${runId()}-${info.project.name}-${info.repeatEachIndex}${info.retry}`;
+}
+
 /** A unique tagged email for this run, e.g. `e2e+lq3k9a1f2-signup-x8k2@dinkndrive.test`. */
 export function testEmail(label: string): string {
   const safe = label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 24);

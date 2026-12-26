@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { createTestUser, runId } from "../support/admin";
+import { expect, test, type Page } from "../support/test";
+import { attemptTag, createTestUser } from "../support/admin";
 import { insertTestFeedback, insertTestFeedbackComment, insertTestFeedbackReaction } from "../support/feedback";
 import { expectNoHorizontalScroll, heading, signIn } from "../support/ui";
 
@@ -11,7 +11,7 @@ const filter = (page: Page) => page.getByRole("navigation", { name: "Filter feed
 
 test.describe("Feedback feed", () => {
   test("guests read feedback, replies and anonymous items; reacting sends them to log in", async ({ page }, testInfo) => {
-    const tag = `${runId()}-${testInfo.project.name}`;
+    const tag = attemptTag(testInfo);
     const [author, fan] = await Promise.all([createTestUser("critic"), createTestUser("fan")]);
 
     const named = await insertTestFeedback(author, {
@@ -71,7 +71,7 @@ test.describe("Feedback feed", () => {
   });
 
   test("status filters show one status at a time; All is the default", async ({ page }, testInfo) => {
-    const tag = `${runId()}-${testInfo.project.name}`;
+    const tag = attemptTag(testInfo);
     const author = await createTestUser("filters");
     await insertTestFeedback(author, { message: `Open item ${tag}` });
     await insertTestFeedback(author, { message: `Resolved item ${tag}`, status: "resolved" });
@@ -102,7 +102,7 @@ test.describe("Feedback feed", () => {
   });
 
   test("older feedback loads with Load more, keeping the filter", async ({ page }, testInfo) => {
-    const tag = `${runId()}-${testInfo.project.name}`;
+    const tag = attemptTag(testInfo);
     const author = await createTestUser("pager");
     // Over a day old, so they don't count toward the 5-a-day limit, and older than anything
     // made during this run. #0 is the newest, #10 the oldest.
@@ -132,7 +132,7 @@ test.describe("Feedback feed", () => {
   });
 
   test("the author sees their anonymous feedback as theirs; others don't", async ({ page }, testInfo) => {
-    const tag = `${runId()}-${testInfo.project.name}`;
+    const tag = attemptTag(testInfo);
     const author = await createTestUser("secret");
     await insertTestFeedback(author, { message: `Mine anon ${tag}`, anonymous: true });
 

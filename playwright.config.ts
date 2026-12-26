@@ -21,8 +21,9 @@ export default defineConfig({
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
   workers: isCI ? 3 : undefined,
-  timeout: 45_000,
-  expect: { timeout: 10_000 },
+  // The shared database sometimes stalls for ten seconds or more while CI runs, so CI waits longer.
+  timeout: isCI ? 90_000 : 45_000,
+  expect: { timeout: isCI ? 20_000 : 10_000 },
   reporter: isCI ? [["github"], ["html", { open: "never" }]] : [["list"], ["html", { open: "never" }]],
   use: {
     baseURL,

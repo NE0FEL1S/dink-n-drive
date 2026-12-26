@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../support/test";
 import { createTestOwner } from "../support/admin";
 import { freeAdminDay, pendingReviewBooking } from "../support/booking";
 import { expectNoHorizontalScroll, heading, signIn } from "../support/ui";
