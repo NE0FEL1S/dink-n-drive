@@ -6,6 +6,7 @@ import { requireOwner } from "@/lib/auth";
 import { sentLabel } from "@/lib/admin-time";
 import { manilaDay, nowMs } from "@/lib/booking-time";
 import { manilaHour } from "@/lib/format";
+import { payMethod } from "@/lib/pay-qr";
 import { LEVEL_LABELS, sessionTime } from "@/lib/open-play";
 import { toLocalPhMobile } from "@/lib/phone";
 import { createClient } from "@/lib/supabase/server";
@@ -18,7 +19,7 @@ export const metadata: Metadata = { title: "Payments · Admin" };
 const PROOF_URL_SECONDS = 60 * 60;
 
 /**
- * Payments (SPEC §4, §5 step 7): bookings with a GCash screenshot waiting for the owner,
+ * Payments (SPEC §4, §5 step 7): bookings with a payment screenshot waiting for the owner,
  * oldest first. Approve → confirmed; Reject (with a reason) → rejected, hours reopen.
  * Includes bookings whose customer asked to cancel before the payment was checked: the
  * owner checks the payment here first, then decides the request in Refunds.
@@ -45,7 +46,7 @@ async function PaymentsData() {
     supabase
     .from("bookings")
     .select(
-      "id, ref_code, user_id, contact_name, contact_email, contact_phone, start_at, hours, paddle_rented, total, payment_proof_path, payment_submitted_at, status",
+      "id, ref_code, user_id, contact_name, contact_email, contact_phone, start_at, hours, paddle_rented, total, payment_method, payment_proof_path, payment_submitted_at, status",
     )
     .eq("kind", "customer")
     .or(AWAITING_PAYMENT_REVIEW)
@@ -53,7 +54,7 @@ async function PaymentsData() {
     // open-play registrations waiting for review (Phase 8), with their session
     supabase
       .from("open_play_registrations")
-      .select("id, ref_code, player_name, contact_email, contact_phone, fee, payment_proof_path, payment_submitted_at, session:open_plays!open_play_registrations_open_play_id_fkey(start_at, hours, level)")
+      .select("id, ref_code, player_name, contact_email, contact_phone, fee, payment_method, payment_proof_path, payment_submitted_at, session:open_plays!open_play_registrations_open_play_id_fkey(start_at, hours, level)")
       .eq("status", "pending_review")
       .order("payment_submitted_at", { ascending: true }),
   ]);
@@ -88,6 +89,7 @@ async function PaymentsData() {
       hours: b.hours,
       paddles: b.paddle_rented,
       total: b.total,
+      method: payMethod(b.payment_method),
       name: b.contact_name ?? "",
       email: b.contact_email ?? "",
       phone: toLocalPhMobile(b.contact_phone),
@@ -113,6 +115,7 @@ async function PaymentsData() {
         hours: g.session.hours,
         paddles: false,
         total: g.fee,
+        method: payMethod(g.payment_method),
         name: g.player_name,
         email: g.contact_email ?? "",
         phone: toLocalPhMobile(g.contact_phone),

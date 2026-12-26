@@ -10,7 +10,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { StatusBadge, type BookingStatus } from "@/components/ui/status-badge";
 import { dayLabel, manilaDay, rangeLabel } from "@/lib/booking-time";
 import { peso } from "@/lib/format";
-import type { GcashQr } from "@/lib/gcash";
+import type { PayQrs } from "@/lib/pay-qr";
 import type { Database } from "@/types/database";
 import { DoneStep, PayStep } from "../book/checkout";
 import { cancelUnpaidBooking } from "./actions";
@@ -38,7 +38,7 @@ export function BookingList(props: {
   bookings: MyBooking[];
   serverNow: number;
   isGuest: boolean;
-  qr: GcashQr | null;
+  qrs: PayQrs;
   holdMinutes: number;
   cutoffHours: number;
 }) {
@@ -152,7 +152,7 @@ export function BookingList(props: {
             <PayStep
               booking={{ id: paying.id, ref: paying.ref_code, holdExpiresAt: paying.hold_expires_at ?? new Date(0).toISOString(), total: paying.total }}
               skewMs={skew}
-              qr={props.qr}
+              qrs={props.qrs}
               holdMinutes={props.holdMinutes}
               onDone={() => {
                 setPaid(true);

@@ -32,11 +32,11 @@ export default function OpenPlayPage() {
             <Highlights>
               <Highlight icon={Handshake} title="Meet new players" hint="Partners rotate every game" />
               <Highlight icon={Trophy} title="A session for every level" hint="Beginner to advanced" />
-              <Highlight icon={Wallet} title="Pay by GCash" hint="Your spot is held while you pay" />
+              <Highlight icon={Wallet} title="GCash or GoTyme" hint="Your spot is held while you pay" />
             </Highlights>
           }
         >
-          Join a session and meet other players. Pick one, pay the fee by GCash, and you&apos;re on the list.
+          Join a session and meet other players. Pick one, pay the fee by GCash or GoTyme, and you&apos;re on the list.
         </PageHeader>
         <div className="mt-6">
           <Suspense fallback={<ListSkeleton />}>

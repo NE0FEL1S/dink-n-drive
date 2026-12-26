@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { addDays, dayLabel, dayParts, rangeLabel, slotStartIso, slotStartMs, timeLabel } from "@/lib/booking-time";
 import { peso } from "@/lib/format";
 import { fetchAvailability, type CreatedBooking } from "./actions";
-import { DetailsStep, DoneStep, PayStep, type Account, type GcashQr } from "./checkout";
+import type { PayQrs } from "@/lib/pay-qr";
+import { DetailsStep, DoneStep, PayStep, type Account } from "./checkout";
 
 export type FlowSettings = {
   hourlyRate: number;
@@ -32,16 +33,16 @@ type Props = {
   variant: "sheet" | "page";
   /** The signed-in customer (prefilled details), or null for guests. */
   account: Account;
-  qr: GcashQr;
+  qrs: PayQrs;
 };
 
 const REFRESH_MS = 60_000;
 
 /**
- * The booking popup / page (DESIGN.md §5): 1 pick hours → 2 your details → 3 GCash + proof → 4 done.
+ * The booking popup / page (DESIGN.md §5): 1 pick hours → 2 your details → 3 GCash or GoTyme + proof → 4 done.
  * Availability is read-only here; the database re-checks everything when the booking is created.
  */
-export function BookingFlow({ settings, today, nowMs, initialTaken, variant, account, qr }: Props) {
+export function BookingFlow({ settings, today, nowMs, initialTaken, variant, account, qrs }: Props) {
   const { openHour, closeHour, hourlyRate, paddleFee } = settings;
   // late in the day (last hour already started) open on tomorrow instead of an empty today
   const [day, setDay] = useState(() =>
@@ -169,7 +170,7 @@ export function BookingFlow({ settings, today, nowMs, initialTaken, variant, acc
       <PayStep
         booking={booked.booking}
         skewMs={booked.skewMs}
-        qr={qr}
+        qrs={qrs}
         holdMinutes={settings.holdMinutes}
         onDone={() => go("done")}
         onExpired={() => {

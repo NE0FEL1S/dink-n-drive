@@ -7,7 +7,7 @@ import { Highlight, Highlights, PageHeader } from "@/components/page-header";
 import { getProfile } from "@/lib/auth";
 import { nowMs } from "@/lib/booking-time";
 import { readDeviceToken } from "@/lib/device-token";
-import { gcashQr } from "@/lib/gcash";
+import { payQrs } from "@/lib/pay-qr";
 import { getPublicSettings } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 import { BookingList } from "./booking-list";
@@ -75,19 +75,19 @@ async function MyBookingsData() {
   }
 
   const now = nowMs();
-  const qr = gcashQr(settings.gcash_qr_path);
+  const qrs = payQrs(settings);
   return (
     <>
       <BookingList
         bookings={data ?? []}
         serverNow={now}
         isGuest={!profile}
-        qr={qr}
+        qrs={qrs}
         holdMinutes={settings.hold_minutes}
         cutoffHours={settings.cancel_cutoff_hours}
       />
       {/* open play needs an account (SPEC §13) */}
-      {profile && <OpenPlaySection now={now} qr={qr} holdMinutes={settings.hold_minutes} />}
+      {profile && <OpenPlaySection now={now} qrs={qrs} holdMinutes={settings.hold_minutes} />}
     </>
   );
 }

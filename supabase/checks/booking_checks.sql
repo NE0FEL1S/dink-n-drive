@@ -224,10 +224,13 @@ begin
   perform pg_temp.chk('proof not in storage → proof_missing', r = 'proof_missing', r);
   r := pg_temp.try(format('select public.submit_payment_proof(%L, %L, %L)', v_id, v_id::text || '/proof-check.webp', t2));
   perform pg_temp.chk('proof by another token → not_found', r = 'not_found', r);
-  r := pg_temp.try(format('select public.submit_payment_proof(%L, %L, %L)', v_id, v_id::text || '/proof-check.webp', t1));
+  r := pg_temp.try(format('select public.submit_payment_proof(%L, %L, %L, %L)', v_id, v_id::text || '/proof-check.webp', t1, 'cash'));
+  perform pg_temp.chk('unknown way to pay → invalid_method', r = 'invalid_method', r);
+  r := pg_temp.try(format('select public.submit_payment_proof(%L, %L, %L, %L)', v_id, v_id::text || '/proof-check.webp', t1, 'gotyme'));
   perform pg_temp.chk('proof by owner → ok', r = 'OK', r);
   perform pg_temp.as_admin();
   select * into b from public.bookings where id = v_id;
+  perform pg_temp.chk('booking remembers it was paid by GoTyme', b.payment_method = 'gotyme', b.payment_method);
   perform pg_temp.chk('booking now pending_review with proof path', b.status = 'pending_review' and b.payment_proof_path = v_id::text || '/proof-check.webp' and b.payment_submitted_at is not null, b.status::text);
   perform pg_temp.as_anon();
   r := pg_temp.try(format('select public.submit_payment_proof(%L, %L, %L)', v_id, v_id::text || '/proof-check.webp', t1));

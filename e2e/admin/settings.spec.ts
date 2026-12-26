@@ -88,9 +88,9 @@ test.describe("admin settings", () => {
     const stand = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
 
     await signIn(page, owner, "/admin/settings");
-    await page.locator("#qr-file").setInputFiles({ name: "qr.png", mimeType: "image/png", buffer: stand });
+    await page.locator("#qr-file-gcash").setInputFiles({ name: "qr.png", mimeType: "image/png", buffer: stand });
     await expect(page.getByRole("img", { name: "New GCash QR" })).toBeVisible();
-    await page.getByRole("button", { name: "Save new QR" }).click();
+    await page.getByRole("group", { name: "GCash QR" }).getByRole("button", { name: "Save new QR" }).click();
     await expect(page.getByText("New GCash QR saved.").filter({ visible: true })).toBeVisible();
     const replaced = (await settingsRow()).gcash_qr_path!;
     expect(replaced).toMatch(/^gcash\/qr-[0-9a-f]{12}\.png$/);
@@ -100,8 +100,12 @@ test.describe("admin settings", () => {
 
     // put the original image back, unchanged, the same way
     await page.goto("/admin/settings");
-    await page.locator("#qr-file").setInputFiles({ name: `qr.${ext}`, mimeType: mime, buffer: original });
-    await page.getByRole("button", { name: "Save new QR" }).click();
+    // a file chosen before the page is interactive is ignored, so retry until the preview shows
+    await expect(async () => {
+      await page.locator("#qr-file-gcash").setInputFiles({ name: `qr.${ext}`, mimeType: mime, buffer: original });
+      await expect(page.getByRole("img", { name: "New GCash QR" })).toBeVisible({ timeout: 1_000 });
+    }).toPass();
+    await page.getByRole("group", { name: "GCash QR" }).getByRole("button", { name: "Save new QR" }).click();
     await expect(page.getByText("New GCash QR saved.").filter({ visible: true })).toBeVisible();
     const restored = (await settingsRow()).gcash_qr_path!;
     const back = Buffer.from(await (await fetch(qrUrl(restored))).arrayBuffer());

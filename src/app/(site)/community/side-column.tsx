@@ -38,7 +38,7 @@ export async function SideColumn({ rules }: { rules: string[] }) {
           Book the court
         </span>
         <p className="text-[15px] leading-6 text-navy-700">
-          <b className="text-navy-900">{peso(s.hourly_rate)}</b> per hour · open {hourWords(s.open_hour)} to {hourWords(s.close_hour)}. Pay by GCash, then just show up.
+          <b className="text-navy-900">{peso(s.hourly_rate)}</b> per hour · open {hourWords(s.open_hour)} to {hourWords(s.close_hour)}. Pay by GCash or GoTyme, then just show up.
         </p>
         <ButtonLink href="/book" variant="cta" className="w-full">
           Book now

@@ -3,11 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { CheckCircle2, Clock3 } from "lucide-react";
-import { GcashPayStep } from "@/components/gcash-pay-step";
+import { QrPayStep } from "@/components/qr-pay-step";
 import { Button, buttonClass, Spinner } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
-import type { GcashQr } from "@/lib/gcash";
+import type { PayQrs } from "@/lib/pay-qr";
 import { peso } from "@/lib/format";
 import { cancelRegistration, joinOpenPlay, startRegistrationUpload, submitRegistrationProof } from "./actions";
 
@@ -16,12 +16,12 @@ type Spot = { id: string; ref?: string; fee: number; holdExpiresAt: string; skew
 type Common = {
   /** "Sat, Dec 6 · 6:00 – 9:00 PM · Intermediate" */
   summary: string;
-  qr: GcashQr | null;
+  qrs: PayQrs;
   holdMinutes: number;
 };
 
 /**
- * "Join · ₱150" on a session's page (SPEC §13): confirm → GCash payment (the spot is held for
+ * "Join · ₱150" on a session's page (SPEC §13): confirm → payment (the spot is held for
  * the hold time) → sent for review. Closing at any point refreshes the page so the spots and
  * the player's own status are current.
  */
@@ -53,7 +53,7 @@ export function PayNowButton({ spot, ...common }: Common & { spot: Omit<Spot, "s
 
 type Start = { kind: "confirm"; openPlayId: string; fee: number } | { kind: "pay"; spot: Spot };
 
-function JoinFlow({ open, onClose, start, summary, qr, holdMinutes }: Common & { open: boolean; onClose: () => void; start: Start }) {
+function JoinFlow({ open, onClose, start, summary, qrs, holdMinutes }: Common & { open: boolean; onClose: () => void; start: Start }) {
   const router = useRouter();
   const [spot, setSpot] = useState<Spot | null>(start.kind === "pay" ? start.spot : null);
   const [done, setDone] = useState(false);
@@ -78,7 +78,7 @@ function JoinFlow({ open, onClose, start, summary, qr, holdMinutes }: Common & {
           <div>
             <p className="text-xl font-semibold text-navy-900">Payment sent for review</p>
             <p className="mt-1 text-[15px] text-slate-500">
-              The court owner checks your GCash payment. Once it&apos;s confirmed, you&apos;re on the list. Your spot stays held meanwhile.
+              The court owner checks your payment. Once it&apos;s confirmed, you&apos;re on the list. Your spot stays held meanwhile.
             </p>
           </div>
           <Button variant="primary" className="w-full" onClick={close}>
@@ -86,19 +86,19 @@ function JoinFlow({ open, onClose, start, summary, qr, holdMinutes }: Common & {
           </Button>
         </div>
       ) : spot ? (
-        <GcashPayStep
+        <QrPayStep
           refCode={spot.ref}
           amount={spot.fee}
           holdExpiresAt={spot.holdExpiresAt}
           skewMs={spot.skewMs}
-          qr={qr}
+          qrs={qrs}
           closeGuard="Your spot is held while you pay. You can come back to pay from this page or My bookings until the timer runs out. Close anyway?"
-          expiredText={`No payment arrived within ${holdMinutes} minutes, so your spot was released. If you already paid, message the court owner with your GCash receipt.`}
+          expiredText={`No payment arrived within ${holdMinutes} minutes, so your spot was released. If you already paid, message the court owner with your receipt.`}
           expiredAction="Close"
           onExpired={close}
           onDone={() => setDone(true)}
           startUpload={() => startRegistrationUpload(spot.id)}
-          submit={(path) => submitRegistrationProof(spot.id, path)}
+          submit={(path, method) => submitRegistrationProof(spot.id, path, method)}
           footnote="Closed this by accident? Pay from this page or My bookings while the timer runs."
         />
       ) : (
@@ -109,7 +109,7 @@ function JoinFlow({ open, onClose, start, summary, qr, holdMinutes }: Common & {
               <p className="text-sm leading-5 font-semibold text-navy-700">
                 Fee per player
                 <br />
-                by GCash
+                by GCash or GoTyme
               </p>
               <p className="font-display text-[28px] leading-8 font-semibold text-navy-900 tabular-nums">{peso(start.fee)}</p>
             </div>

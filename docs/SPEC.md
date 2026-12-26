@@ -1,10 +1,11 @@
-# Flick n' Dink — Pickleball Court Website · Build Spec (v2.1)
+# Flick n' Dink — Pickleball Court Website · Build Spec (v2.2)
 
 Status: **Approved plan** · Last updated 2026-11-24
 
 Portfolio project by Arbien Armenion; may be handed over to the court owner for real use.
 
 Changelog
+- v2.2 — **GCash or GoTyme** (2026-12-26): customers choose which one to pay with; each has its own QR in Settings. The receipt remembers the choice (`payment_method` on bookings and open-play registrations) so the owner knows which app to check. Refunds are still sent by GCash.
 - v2.1 — **Renamed to Flick n' Dink** (2026-12-26), with the court's own logo. Booking references keep the `DND-` prefix, because existing bookings use it.
 - v2.0 — **Open Play** (decided with the developer, 2026-12-01): the owner posts open-play sessions; signed-in players register and pay a fee by GCash, reviewed like bookings. Separate `/open-play` page; a session reserves the court. The owner chooses per session whether there's a player limit. See §13. Also: the Refunds tab becomes Requests · To refund · Refunded, where Refunded is the full searchable history with each refund screenshot.
 - v1.9 — **Customers & password reset** (decided with the developer, 2026-11-24): in the owner-assisted reset the **owner types the new password** after entering the customer's phone number, which must match the phone on their profile; accounts without a phone on file can't be reset. Customers are grouped by phone; bookings, hours and total spent follow the earnings rule (kept cancellation fees included), expired holds are ignored, and owner accounts are not listed. Accounts with no phone and no bookings still appear so they can be found for a reset.
@@ -33,7 +34,7 @@ Changelog
 | Court fee | ₱250 per hour (e.g. 3 hours = ₱750) |
 | Paddle rental | Flat ₱50 per booking that rents paddles, regardless of hours or how many of the 4 paddles they use. Every booking pays it, including an extension booked right after an earlier one. |
 | Extending later | Customer books the next free hour(s) as a new booking (paddles ₱50 again if rented) |
-| Payment | Customer scans the owner's GCash QR on the site, uploads a payment screenshot; owner approves or rejects |
+| Payment | Customer picks GCash or GoTyme, scans the owner's QR for it on the site, uploads a payment screenshot; owner approves or rejects |
 | Unpaid hold | A booking without an uploaded screenshot is released after 15 minutes |
 | Cancellation | Whole booking only. Unpaid bookings cancel free and instantly at any time. For paid bookings (`pending_review` / `confirmed`) the customer sends a **cancellation request** with their GCash name and number, up to **3 hours before** the start; the owner approves or declines it. If approved, the ₱100 fee is kept and the rest is refunded to the customer's GCash. |
 | Owner tools | Owner can block hours (maintenance, events, weather) and cancel any booking at any time with a full refund |
@@ -92,7 +93,7 @@ All prices, hours, hold time, cutoff, fees and limits live in a `settings` row s
 - **Feedback** — inbox: set status, write the public reply, delete abusive items
 - **Open Play** — post, edit and cancel sessions; each session's registrations (v2.0, §13)
 - **Moderation** — posts and comments (community and feedback), newest first; delete
-- **Settings** — prices, hours, hold minutes, cancellation cutoff/fee, booking window, unpaid-booking limit, GCash QR image, court name
+- **Settings** — prices, hours, hold minutes, cancellation cutoff/fee, booking window, unpaid-booking limit, GCash and GoTyme QR images, court name
 
 ---
 
@@ -103,7 +104,7 @@ All prices, hours, hold time, cutoff, fees and limits live in a `settings` row s
 3. Chooses whether to rent paddles. Total updates live: hours × ₱250 + ₱50 if paddles.
 4. Enters contact details: **guests** type full name, email and PH mobile number; **signed-in users** see them prefilled (and add a phone if their profile lacks one).
 5. Confirms → booking created as **Pending payment** with a 15-minute hold and a booking reference (e.g. `DND-7K3Q9`). Guests get a long random **device token**, stored in an httpOnly cookie, that links the booking to this browser.
-6. The same popup shows the GCash QR and amount, with an **Upload proof** button right below the QR. Customer uploads the screenshot → **Pending review** (no longer expires). If they close the popup first, they can upload from My Bookings while the hold lasts.
+6. The same popup shows the amount and the QR for GCash or GoTyme (the customer switches between them), with an **Upload proof** button right below the QR. Customer uploads the screenshot → **Pending review** (no longer expires). If they close the popup first, they can upload from My Bookings while the hold lasts.
 7. Owner approves → **Confirmed**, or rejects with a reason → **Rejected** (hours reopen).
 8. If no screenshot within 15 minutes → **Expired** (hours reopen), via a pg_cron job every minute.
 
@@ -226,7 +227,7 @@ Opening hours are checked in the function, not by a CHECK constraint, because th
 | `refund-proofs` (private) | owner + that booking's customer | owner |
 | `community-photos` (public) | anyone | post author; owner can delete |
 | `feedback-photos` (public) | anyone | feedback author, under `<feedback_id>/` (uploader checked by `owner_id`); owner can delete |
-| `site-assets` (public, GCash QR) | anyone | owner |
+| `site-assets` (public, GCash and GoTyme QRs) | anyone | owner |
 
 **Public availability** is served through a database function that returns taken time ranges only (customer bookings and blocks alike) — never customer details.
 
@@ -267,7 +268,7 @@ The owner posts open-play sessions; players join one and pay a registration fee 
 
 **Joining (players)**
 - **Accounts only** (names are shown publicly), with a complete profile (name + phone). One spot per account per session.
-- Join → a spot is **held for the hold time** (15 min) while the player pays by GCash QR and uploads the screenshot → **waiting for review** → the owner accepts (**confirmed**) or rejects with a reason (the spot frees).
+- Join → a spot is **held for the hold time** (15 min) while the player pays by GCash or GoTyme QR and uploads the screenshot → **waiting for review** → the owner accepts (**confirmed**) or rejects with a reason (the spot frees).
 - A spot is taken by a confirmed registration, one waiting for review, or an unpaid one whose hold hasn't run out. With a limit, a session is **Full** when all spots are taken.
 - Registration closes when the session starts.
 - Unpaid registrations cancel free and instantly. **Paid registrations aren't refunded** when the player drops out; only when the **owner cancels the session**, every paid player (confirmed or waiting for review) gets a **full refund** through Refunds → To refund, to the phone number on their profile.

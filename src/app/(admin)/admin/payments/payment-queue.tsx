@@ -11,6 +11,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { Toast } from "@/components/ui/toast";
 import { dayLabel, rangeLabel } from "@/lib/booking-time";
 import { peso } from "@/lib/format";
+import { PAY_LABELS, type PayMethod } from "@/lib/pay-qr";
 import { approvePayment, rejectPayment } from "./actions";
 
 export type PaymentItem = {
@@ -24,6 +25,8 @@ export type PaymentItem = {
   hours: number;
   paddles: boolean;
   total: number;
+  /** Which app the customer said they paid with: where the owner looks for the money. */
+  method: PayMethod;
   name: string;
   email: string;
   /** 09XXXXXXXXX */
@@ -97,7 +100,7 @@ export function PaymentQueue({ items }: { items: PaymentItem[] }) {
           <div className="grid gap-1">
             <h2 className="text-[17px] leading-6 font-semibold text-navy-900">All caught up</h2>
             <p className="text-[15px] leading-6 text-navy-700">
-              No payments are waiting for review. New GCash receipts show up here as customers send them.
+              No payments are waiting for review. New receipts show up here as customers send them.
             </p>
             <Link href="/admin/bookings" className="-ml-3 inline-flex min-h-11 w-fit items-center rounded-full px-3 text-[15px] font-semibold text-glacier-700 hover:bg-glacier-50 active:bg-glacier-50">
               See all bookings →
@@ -135,7 +138,7 @@ export function PaymentQueue({ items }: { items: PaymentItem[] }) {
 
       <ImageViewer
         src={viewing?.proofUrl ?? null}
-        alt={viewing ? `GCash receipt for ${viewing.ref}` : ""}
+        alt={viewing ? `${PAY_LABELS[viewing.method]} receipt for ${viewing.ref}` : ""}
         title={viewing ? `Receipt · ${viewing.ref}` : "Receipt"}
         onClose={() => setViewing(null)}
         aside={
@@ -190,7 +193,7 @@ type RowProps = {
   onView: () => void;
 };
 
-/** Approve right away (the owner may already have seen the money in GCash). */
+/** Approve right away (the owner may already have seen the money in GCash or GoTyme). */
 function ApproveButton({ item, onApproved, onError, className = "" }: { item: PaymentItem; onApproved: () => void; onError: (text: string, stale?: boolean) => void; className?: string }) {
   const [pending, start] = useTransition();
   return (
@@ -259,7 +262,7 @@ function AmountBox({ item }: { item: PaymentItem }) {
   return (
     <div className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] bg-ice-50 px-4 py-3 lg:py-2">
       <p className="text-sm leading-5 font-semibold text-navy-700">
-        The receipt
+        The {PAY_LABELS[item.method]} receipt
         <br />
         should show
       </p>
@@ -321,13 +324,13 @@ function PaymentCard({ item, onApproved, onError, onReject, onView }: { item: Pa
             <button
               type="button"
               onClick={onView}
-              aria-label={`Open the GCash receipt for ${item.ref}`}
+              aria-label={`Open the ${PAY_LABELS[item.method]} receipt for ${item.ref}`}
               className="group relative block w-full overflow-hidden rounded-[var(--radius-control)] border border-line bg-ice-100"
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL from a private bucket */}
               <img
                 src={item.proofUrl}
-                alt={`GCash receipt for ${item.ref}`}
+                alt={`${PAY_LABELS[item.method]} receipt for ${item.ref}`}
                 loading="lazy"
                 decoding="async"
                 className="h-[420px] w-full object-contain lg:h-[230px] @2xl:h-[400px]"
@@ -421,13 +424,16 @@ function PaymentTable({
                 )}
                 {item.email && <span className="block truncate text-slate-500">{item.email}</span>}
               </td>
-              <td className="px-4 py-3 text-right font-display text-[20px] leading-7 font-semibold whitespace-nowrap text-navy-900 tabular-nums">{peso(item.total)}</td>
+              <td className="px-4 py-3 text-right font-display text-[20px] leading-7 font-semibold whitespace-nowrap text-navy-900 tabular-nums">
+                {peso(item.total)}
+                <span className="block font-sans text-xs leading-4 font-semibold text-slate-500">in {PAY_LABELS[item.method]}</span>
+              </td>
               <td className="px-4 py-3">
                 {item.proofUrl ? (
                   <button
                     type="button"
                     onClick={() => onView(item)}
-                    aria-label={`View the GCash receipt for ${item.ref}`}
+                    aria-label={`View the ${PAY_LABELS[item.method]} receipt for ${item.ref}`}
                     className="-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 font-semibold whitespace-nowrap text-glacier-700 hover:bg-glacier-50 hover:underline"
                   >
                     <ImageIcon className="size-4" aria-hidden="true" />
@@ -458,11 +464,11 @@ function PaymentTable({
   );
 }
 
-function quickReasons(total: number) {
+function quickReasons(total: number, method: PayMethod) {
   return [
     { label: "Amount doesn't match", text: `The amount on the receipt doesn't match ${peso(total)}.` },
     { label: "Screenshot unclear", text: "The screenshot is unclear or cut off, so we couldn't check the payment." },
-    { label: "Not received", text: "We didn't receive this payment in GCash." },
+    { label: "Not received", text: `We didn't receive this payment in ${PAY_LABELS[method]}.` },
   ];
 }
 
@@ -480,7 +486,7 @@ function RejectForm({
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const reasons = quickReasons(item.total);
+  const reasons = quickReasons(item.total, item.method);
 
   return (
     <form
