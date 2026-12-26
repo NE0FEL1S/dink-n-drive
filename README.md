@@ -4,7 +4,7 @@
 
 Built mobile-first, because most players book from their phones.
 
-**Live site:** https://dink-n-drive.vercel.app
+**Live site:** https://flick-n-dink.vercel.app
 
 ![Flick n' Dink landing page](docs/screenshots/desktop-landing.webp)
 
