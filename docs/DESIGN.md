@@ -1,4 +1,4 @@
-# Dink n' Drive — Design Guide
+# Flick n' Dink — Design Guide
 
 Source references: `docs/reference/UI reference/`
 - **Palette 2 (colors):** deep navy, warm orange, glacier blue, icy white. Serif headline with an orange second line. Frosted-glass panel over a photo.
@@ -151,7 +151,7 @@ Follows the composition of reference image 2 (the bear breaking out of ice/glass
   - **Floodlights:** court floodlight poles along both sides, with lamp banks, warm glows and soft light beams on the court (additive blending).
   - **Horizon:** a warm golden-hour band (peach to apricot) under the blue sky, with warm-shadowed clouds.
   - **String lights:** warm festoon bulbs strung from pole top to pole top across the whole scene, with soft glows. About 1 in 5 bulbs is a warmer orange.
-  - **Windscreen fence:** a branded fence along the far baseline (navy, an orange top stripe, "DINK N' DRIVE · LUYANG" repeated), with chain-link mesh above it.
+  - **Windscreen fence:** a branded fence along the far baseline (navy, an orange top stripe, "FLICK N' DINK · LUYANG" repeated), with chain-link mesh above it.
   - **Snow details:** snow caps on the bench seats and backrests. On laptops only, soft snowbanks with sparkles fill the bottom corners; phones skip them to keep their clean look.
 - **Frosted ice slab (compact, so the scene shows around it):**
   - **Size:** about 68% of the width on laptops (up to 1000 × 660 px). On phones (updated 2026-12-01) it's inset 8 px on each side, so a sliver of the floodlights and fence shows, and it **ends just under the ice break**: the paddle handle breaks out of the glass over the court, with at least 14 px clear above the bottom bar.
@@ -195,12 +195,11 @@ Follows the composition of reference image 2 (the bear breaking out of ice/glass
   - Right: the live **"● Open now · till 12 AM"** / **"Closed · opens 8 AM"** pill (Manila time), at the same 42 px height.
   - The badge shows only when the row is at least 720 px wide.
   - On phones the pill group shows centered; the badge and the open pill are hidden.
-- **Logo (reworked 2026-11-23):** an orange-gradient app tile holding a bold white **"D"** (for Dink and Drive).
-  - **The D** is slanted forward like a drive shot and like the italic "n'" in the wordmark.
-  - **Its round hollow centre holds a lime pickleball** with a ring of six holes, framed by an even ring of the tile's orange.
-  - **A small white frost sparkle** sits in the top-right corner, echoing the ice glints on the slab.
-  - **One source:** `src/components/logo-mark.ts` feeds the header, landing nav, and Apple icon. `src/app/icon.svg` is a static copy generated from it.
-  - **Wordmark:** **Dink *n'* Drive** (Fraunces 750, "n'" in italic orange) over "PICKLEBALL · LUYANG" in small spaced caps.
+- **Logo (Flick n' Dink, 2026-12-26):** the court's own artwork (`docs/reference/UI reference/`) with its blue background cut out by `scripts/cut-logo.mjs`.
+  - **Header, landing nav, admin sidebar** (`src/components/logo.tsx`): the full logo, 60 px tall (54 px on phones, 50 px below 380 px), then a thin divider and "PICKLEBALL / LUYANG" in small spaced caps. White text on the navy sidebar.
+  - **Link-preview card:** the full logo at 180 px on the deep-blue sky.
+  - **Small icons** (browser tab, home screen): the full logo is unreadable there, so `src/components/logo-mark.ts` draws just the lime paddle and ball on the logo's sky blue. `src/app/icon.svg` is a static copy generated from it.
+  - **Colors:** the logo's lime and sky blue stay in the logo and illustrations. Buttons and links keep the site's orange, and the logo's navy already matches `navy-900`.
 - **Wording** (structured like the CK Grounds reference the developer liked, written in our own words):
   - Location pill: "📍 Luyang · open daily" (in the status row)
   - Headline: **"Book your hour." / "*Own the kitchen.*"** (the second line is italic with an orange gradient; "the kitchen" is the players' name for the non-volley zone)
@@ -228,7 +227,7 @@ Follows the composition of reference image 2 (the bear breaking out of ice/glass
   - Never put small body text directly on the sky; it goes in a card.
 
 **Wide screens (≥1024 px, layout rework 2026-12-02)** — the homepage is not touched by any of this. The rule: use the width with more columns or a side column, never by stretching a card (no card or line of text wider than ~640 px).
-- **Header:** the same bar as the landing nav, edge to edge (logo far left at 38 px / 21 px wordmark, account far right), links centered in a frosted pill group from 960 px with the active link as the orange-gradient pill (`btn-grad`), and the live **Cebu time** chip from 1140 px (`CebuClock`).
+- **Header:** the same bar as the landing nav, edge to edge (logo far left at 60 px, account far right), links centered in a frosted pill group from 960 px with the active link as the orange-gradient pill (`btn-grad`), and the live **Cebu time** chip from 1140 px (`CebuClock`).
 - **Page header panel** (`PageHeader`): a frosted white panel (75%, 14 px blur, 28 px radius) across the page: eyebrow on `orange-50`, the page name as a 46 px navy serif H1, a catchy `tagline` in 30 px orange-600 italic serif (the landing's "Own the kitchen." style), the description in 17 px slate, and up to three `Highlight` chips on the right (orange-gradient icon tile, bold line, quiet hint). Numbers in chips come from `settings`. Taglines: Community "Every rally has a story." · My bookings "Your court time, all in one place." · Open play "Show up solo, leave with a squad." · a session "6:00 – 8:00 PM · Intermediate" · Feedback "Tell us what would make your game better." · Book "Pick your hours. We'll hold them." Phones keep the sky-band title above.
 - **Page widths:** 1280 px (`max-w-7xl`), centered. My bookings: cards 2 per row. Open play: 2 per row, 3 from 1280 px; a session puts its card beside **Who's going**. Community and Feedback: the feed with a 320–340 px sticky side column (next open play, Book the court, house rules), posts 2 per row from 1280 px with 4:3 photos, both cards in a row the same height (photo and reaction bar pinned to the bottom). Book: the booking card at 620 px with **How it works** (01–03) and **Good to know** (prices and rules from `settings`) beside it.
 - **Log in and Profile** (`AuthSplit`): one 1080 px card split in two: the court photo under a navy wash with an eyebrow, a 40 px white serif headline, an orange italic line and three checkmark benefits on the left; the form on the right. Phones keep the single card.
@@ -376,7 +375,7 @@ On phones it's a bottom sheet; on laptops, a centered dialog. `/book` renders th
   - Saving shows a toast under the header.
 - **Built (Phase 3F), Exports:** two small white buttons, **Excel** and **PDF** (download icon), on the right of the "7 bookings" line. They download every booking matching the current filter (all pages), built on the server at `/admin/bookings/export`.
   - **Excel:** "Bookings" sheet (navy header row, frozen, with filters; ₱ money format; one row per booking; an ice "Totals" row of the confirmed bookings) and a "Summary" sheet (court name, period, filter, the 8 summary values).
-  - **PDF:** A4 landscape. "Dink n' Drive" (bold), "Bookings · period", the filter and generation time; the 8 summary values as a grid; the bookings table (navy header, light stripes, Totals footer); footer with the period and page number. Money reads "PHP 1,250", because the PDF's built-in fonts have no ₱ sign.
+  - **PDF:** A4 landscape. "Flick n' Dink" (bold), "Bookings · period", the filter and generation time; the 8 summary values as a grid; the bookings table (navy header, light stripes, Totals footer); footer with the period and page number. Money reads "PHP 1,250", because the PDF's built-in fonts have no ₱ sign.
 - **Built (Phase 4D), owner cancel:** customer bookings that are unpaid, paid or have a request open get a red-text **Cancel booking** button (like Remove block): bottom-right of the card's footer, under the status badge in the table. It opens a sheet "Cancel DND-…?":
   - **Paid:** an `ice-50` box "Full refund, no fee **₱550**" (serif); a blue note on unchecked payments ("If the receipt isn't real, reject it in Payments instead: that gives no refund"); **Customer's GCash name / number**, prefilled from the customer's open request (hint "From the customer's cancellation request.") or else the booking contact ("Check it with the customer."); a line that the refund then waits in Refunds → To send; red-text **Cancel and refund in full** / Keep booking.
   - **Unpaid:** "Nothing was paid yet, so there's no refund." and **Cancel booking** / Keep booking.

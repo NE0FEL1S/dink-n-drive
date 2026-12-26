@@ -1,10 +1,11 @@
-# Dink n' Drive — Pickleball Court Website · Build Spec (v2.0)
+# Flick n' Dink — Pickleball Court Website · Build Spec (v2.1)
 
 Status: **Approved plan** · Last updated 2026-11-24
 
 Portfolio project by Arbien Armenion; may be handed over to the court owner for real use.
 
 Changelog
+- v2.1 — **Renamed to Flick n' Dink** (2026-12-26), with the court's own logo. Booking references keep the `DND-` prefix, because existing bookings use it.
 - v2.0 — **Open Play** (decided with the developer, 2026-12-01): the owner posts open-play sessions; signed-in players register and pay a fee by GCash, reviewed like bookings. Separate `/open-play` page; a session reserves the court. The owner chooses per session whether there's a player limit. See §13. Also: the Refunds tab becomes Requests · To refund · Refunded, where Refunded is the full searchable history with each refund screenshot.
 - v1.9 — **Customers & password reset** (decided with the developer, 2026-11-24): in the owner-assisted reset the **owner types the new password** after entering the customer's phone number, which must match the phone on their profile; accounts without a phone on file can't be reset. Customers are grouped by phone; bookings, hours and total spent follow the earnings rule (kept cancellation fees included), expired holds are ignored, and owner accounts are not listed. Accounts with no phone and no bookings still appear so they can be found for a reset.
 - v1.8 — **Feedback** (decided with the developer, 2026-11-24): authors can delete their own feedback but not edit it. `/feedback` has status filters (All / Open / In progress / Resolved); All, newest first, is the default. Feedback comments also appear in Admin → Moderation. Feedback photos are stored under the feedback id (not the user id) so anonymous items can't be traced through photo URLs.
@@ -22,7 +23,7 @@ Changelog
 
 | Rule | Value |
 |---|---|
-| Court name | Dink n' Drive |
+| Court name | Flick n' Dink |
 | Courts | 1 |
 | Opening hours | 8:00 AM – 12:00 AM, every day (no closed days). Stored as `open_hour = 8`, `close_hour = 24` (24 = midnight). |
 | Slots | 1-hour slots → 16 per day (first 8–9 AM, last 11 PM–12 AM) |
@@ -195,7 +196,7 @@ Opening hours are checked in the function, not by a CHECK constraint, because th
 
 **Exports (respect current filter):**
 - **Excel (.xlsx):** one row per booking + totals row
-- **PDF:** header with "Dink n' Drive" and the period, summary totals, bookings table; A4, printable
+- **PDF:** header with "Flick n' Dink" and the period, summary totals, bookings table; A4, printable
 
 **Chart:** earnings per day for the selected period.
 

@@ -18,7 +18,7 @@ test.describe("landing page", () => {
 test.describe("court photo", () => {
   test("laptops show the real court photo card; phones keep the clean hero", async ({ page, isMobile }) => {
     await gotoLanding(page);
-    const photo = page.getByRole("img", { name: /players .* on the Dink n' Drive court/ });
+    const photo = page.getByRole("img", { name: /players .* on the Flick n' Dink court/ });
     if (isMobile) {
       await expect(photo).toBeHidden();
     } else {

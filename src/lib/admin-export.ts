@@ -27,7 +27,7 @@ export type ExportMeta = {
 
 export function exportFileName(meta: Pick<ExportMeta, "from" | "to">, ext: "xlsx" | "pdf"): string {
   const range = meta.from === meta.to ? meta.from : `${meta.from}-to-${meta.to}`;
-  return `dink-n-drive-bookings-${range}.${ext}`;
+  return `flick-n-dink-bookings-${range}.${ext}`;
 }
 
 /** Totals of the bookings that count as earnings (SPEC §9), for the totals row. */

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
-export const SITE_NAME = "Dink n' Drive";
-export const SITE_TITLE = "Dink n' Drive · Pickleball court in Luyang";
+export const SITE_NAME = "Flick n' Dink";
+export const SITE_TITLE = "Flick n' Dink · Pickleball court in Luyang";
 export const SITE_DESCRIPTION = "Book Luyang's own pickleball court by the hour. Pick your hours, pay with GCash, then just show up and play.";
 
 /**
@@ -26,7 +26,7 @@ const SHARE_IMAGE = {
   width: 1200,
   height: 630,
   type: "image/png",
-  alt: "Dink n' Drive: book Luyang's pickleball court by the hour and pay with GCash",
+  alt: "Flick n' Dink: book Luyang's pickleball court by the hour and pay with GCash",
 };
 
 export function pageMetadata({ title, description, path }: { title: string; description: string; path: string }): Metadata {

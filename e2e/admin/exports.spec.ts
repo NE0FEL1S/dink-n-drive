@@ -27,7 +27,7 @@ test.describe("admin exports", () => {
 
     // Excel
     const xlsx = await download(page, "Excel");
-    expect(xlsx.name).toBe(`dink-n-drive-bookings-${day}.xlsx`);
+    expect(xlsx.name).toBe(`flick-n-dink-bookings-${day}.xlsx`);
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(xlsx.bytes as unknown as ArrayBuffer);
     const sheet = wb.getWorksheet("Bookings")!;
@@ -44,7 +44,7 @@ test.describe("admin exports", () => {
 
     // PDF
     const pdf = await download(page, "PDF");
-    expect(pdf.name).toBe(`dink-n-drive-bookings-${day}.pdf`);
+    expect(pdf.name).toBe(`flick-n-dink-bookings-${day}.pdf`);
     const text = pdf.bytes.toString("latin1");
     expect(text.startsWith("%PDF-")).toBe(true);
     expect(text).toContain(confirmed.ref);

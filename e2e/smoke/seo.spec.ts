@@ -51,8 +51,8 @@ test.describe("search and sharing", () => {
     ]) {
       const h = await head(request, path);
       expect(h.status, path).toBe(200);
-      expect(h.title, path).toBe(`${title} · Dink n' Drive`);
-      expect(h.ogTitle, path).toBe(`${title} · Dink n' Drive`);
+      expect(h.title, path).toBe(`${title} · Flick n' Dink`);
+      expect(h.ogTitle, path).toBe(`${title} · Flick n' Dink`);
       expect(h.description, path).toBeTruthy();
       expect(h.description, path).not.toContain("Book Luyang's own pickleball court by the hour"); // not the homepage's
       expect(h.canonical, path).toMatch(new RegExp(`${path}$`));

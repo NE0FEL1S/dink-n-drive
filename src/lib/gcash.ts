@@ -6,5 +6,5 @@ export type GcashQr = { url: string; downloadUrl: string };
 export function gcashQr(path: string | null | undefined): GcashQr | null {
   if (!path) return null;
   const url = `${SUPABASE_URL}/storage/v1/object/public/site-assets/${path.split("/").map(encodeURIComponent).join("/")}`;
-  return { url, downloadUrl: `${url}?download=dink-n-drive-gcash-qr.jpg` };
+  return { url, downloadUrl: `${url}?download=flick-n-dink-gcash-qr.jpg` };
 }

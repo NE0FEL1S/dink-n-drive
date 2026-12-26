@@ -135,7 +135,7 @@ export function GcashPayStep(props: Props) {
           <>
             <Image
               src={qr.url}
-              alt="GCash QR code for paying Dink n' Drive"
+              alt="GCash QR code for paying Flick n' Dink"
               width={1056}
               height={1701}
               unoptimized
