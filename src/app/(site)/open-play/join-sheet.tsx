@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { CheckCircle2, Clock3 } from "lucide-react";
+import { CheckCircle2, Clock3, Trash2 } from "lucide-react";
 import { QrPayStep } from "@/components/qr-pay-step";
 import { Button, buttonClass, Spinner } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/field";
@@ -166,8 +166,9 @@ export function CancelSpotButton({ registrationId }: { registrationId: string })
       <button
         type="button"
         onClick={() => setAsking(true)}
-        className="mx-auto inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold text-danger hover:bg-danger-bg active:bg-danger-bg"
+        className="mx-auto inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-danger hover:bg-danger-bg active:bg-danger-bg"
       >
+        <Trash2 className="size-4" aria-hidden="true" />
         Give up my spot
       </button>
     );

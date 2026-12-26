@@ -2,6 +2,9 @@ import { createHash, randomBytes } from "node:crypto";
 import { addDays, manilaDay, slotStartIso } from "../../src/lib/booking-time";
 import { admin, runId, testBlockNote, testEmail, testPhone } from "./admin";
 
+/** Days this worker holds, given back by `releaseTestDays`. */
+const claimedDays = new Set<string>();
+
 /**
  * A far-ahead Manila day with no bookings or blocks at all, for a test that books hours.
  *
@@ -40,10 +43,32 @@ export async function freeTestDay(project: string, label: string, minOffset = 6)
       p_phone: `+63${testPhone().slice(1)}`,
       p_guest_token: randomBytes(32).toString("base64url"),
     });
-    if (!claim.error) return day;
+    if (!claim.error) {
+      claimedDays.add(day);
+      return day;
+    }
     if (claim.error.message !== "slot_taken") throw new Error(`claim day: ${claim.error.message}`);
   }
   throw new Error("No empty day left in the booking window for this test.");
+}
+
+/**
+ * Gives the days from `freeTestDay` back when a test ends (`test.afterEach(releaseTestDays)`):
+ * the whole suite on 3 devices claims more days than the booking window has. This run's bookings
+ * on those days become `expired`; the rows and their files are deleted with the rest of the run.
+ */
+export async function releaseTestDays() {
+  for (const day of claimedDays) {
+    const { error } = await admin()
+      .from("bookings")
+      .update({ status: "expired" })
+      .like("contact_email", `e2e+${runId()}-%`)
+      .in("status", ["pending_payment", "pending_review", "confirmed"])
+      .gte("start_at", slotStartIso(day, 0))
+      .lt("start_at", slotStartIso(addDays(day, 1), 0));
+    if (error) throw new Error(`releaseTestDays: ${error.message}`);
+    claimedDays.delete(day);
+  }
 }
 
 /** A 1×1 PNG, enough for a "GCash receipt" in tests. */

@@ -2,7 +2,7 @@
 
 import { Download, ImageUp, Timer } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useCloseGuard } from "@/components/close-guard";
 import { Button, buttonClass, Spinner } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/field";
@@ -35,6 +35,8 @@ type Props = {
   /** Records the uploaded screenshot (→ waiting for review). */
   submit: (path: string, method: PayMethod) => Promise<Saved>;
   footnote: string;
+  /** Below the footnote, hidden while the receipt uploads (e.g. "Delete this booking"). */
+  extra?: ReactNode;
 };
 
 /**
@@ -245,6 +247,7 @@ export function QrPayStep(props: Props) {
           {phase === "compressing" ? "Preparing photo…" : phase === "uploading" ? "Uploading…" : phase === "saving" ? "Sending…" : "Send payment proof"}
         </Button>
         <p className="text-center text-sm text-slate-500">{props.footnote}</p>
+        {!busy && props.extra}
       </section>
     </div>
   );

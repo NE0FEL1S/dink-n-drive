@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { dayLabel, slotStartIso } from "../../src/lib/booking-time";
 import { peso } from "../../src/lib/format";
 import { admin, testEmail, testPhone } from "../support/admin";
-import { freeTestDay } from "../support/booking";
+import { freeTestDay, releaseTestDays } from "../support/booking";
 import { button, gotoLanding, heading } from "../support/ui";
 
 async function settings() {
@@ -28,6 +28,8 @@ async function bookAsGuest(day: string, startHour: number, hours: number) {
 
 const slot = (page: Page, label: RegExp) => page.getByRole("button", { name: label }).filter({ visible: true });
 const bar = (page: Page) => page.getByRole("region", { name: "Your booking" }).filter({ visible: true });
+
+test.afterEach(releaseTestDays);
 
 test.describe("booking grid", () => {
   test("pick a range, extend it, rent paddles; booked hours can't be picked", async ({ page }, info) => {

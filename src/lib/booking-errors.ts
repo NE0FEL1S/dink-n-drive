@@ -11,7 +11,7 @@ export function bookingError(key: string | undefined, detail?: string | null): B
       return { message: "Someone just booked part of those hours. Please pick different hours.", repick: true };
     case "unpaid_limit":
       return {
-        message: `This mobile number already has ${detail ?? "2"} unpaid bookings. Pay for one, or cancel it in My bookings, before booking again.`,
+        message: `This mobile number already has ${detail ?? "2"} unpaid bookings. Pay for one, or delete it in My bookings, before booking again.`,
       };
     case "in_the_past":
       return { message: "That hour has already started. Please pick a later one.", repick: true };
