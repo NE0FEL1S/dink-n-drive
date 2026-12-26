@@ -6,6 +6,7 @@ import { getProfile } from "@/lib/auth";
 import { loadTakenHours } from "@/lib/availability";
 import { bookingError, type BookingErrorInfo } from "@/lib/booking-errors";
 import { addDays, manilaDay } from "@/lib/booking-time";
+import { manilaHour } from "@/lib/format";
 import { ensureDeviceToken, readDeviceToken } from "@/lib/device-token";
 import { getPublicSettings } from "@/lib/settings";
 import { PAY_METHODS, type PayMethod } from "@/lib/pay-qr";
@@ -46,6 +47,22 @@ export type CreatedBooking = { id: string; ref: string; holdExpiresAt: string; t
 export type CreateBookingResult =
   | { ok: true; booking: CreatedBooking; serverNow: number }
   | { ok: false; error: BookingErrorInfo; fields?: Partial<Record<"name" | "email" | "phone", string>> };
+
+export type HeldBooking = CreatedBooking & { day: string; startHour: number; endHour: number };
+
+/** The caller's bookings still waiting for payment (account, or this browser's guest token). */
+export async function fetchHeldBookings(): Promise<{ held: HeldBooking[]; serverNow: number }> {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("my_bookings", { p_guest_token: (await readDeviceToken()) ?? undefined });
+  const serverNow = Date.now();
+  const held = (data ?? []).flatMap((b) => {
+    if (b.status !== "pending_payment" || !b.hold_expires_at || Date.parse(b.hold_expires_at) <= serverNow) return [];
+    const start = Date.parse(b.start_at);
+    const startHour = manilaHour(new Date(start));
+    return [{ id: b.id, ref: b.ref_code, holdExpiresAt: b.hold_expires_at, total: b.total, day: manilaDay(start), startHour, endHour: startHour + b.hours }];
+  });
+  return { held, serverNow };
+}
 
 const slotSchema = z.object({
   startAt: z.iso.datetime(),
