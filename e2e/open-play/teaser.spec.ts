@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../support/test";
 import { createTestOwner } from "../support/admin";
 import { freeTestDay } from "../support/booking";
 import { insertTestOpenPlay } from "../support/open-play";

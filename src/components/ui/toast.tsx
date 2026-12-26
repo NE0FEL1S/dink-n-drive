@@ -9,13 +9,16 @@ type Props = {
   onDismiss: () => void;
   /** Hides itself after this long (ms). Errors stay until dismissed. */
   autoHideMs?: number;
+  /** Stay under the header on laptops too, for screens with their own bar at the bottom. */
+  alwaysTop?: boolean;
 };
 
 /**
- * A message pinned near the top of the screen, under the header (DESIGN §4: toasts go at
+ * A message pinned under the header on phones and tablets, and at the bottom on laptops, where
+ * the top would cover the admin tabs and buttons for as long as it shows (DESIGN §4: at
  * the top on phones, away from thumbs). Visible wherever the list has been scrolled to.
  */
-export function Toast({ tone, children, onDismiss, autoHideMs = 6000 }: Props) {
+export function Toast({ tone, children, onDismiss, autoHideMs = 6000, alwaysTop = false }: Props) {
   useEffect(() => {
     if (tone === "error") return;
     const id = window.setTimeout(onDismiss, autoHideMs);
@@ -23,7 +26,12 @@ export function Toast({ tone, children, onDismiss, autoHideMs = 6000 }: Props) {
   }, [tone, autoHideMs, onDismiss, children]);
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+76px)] z-30 flex justify-center px-4 md:top-[calc(env(safe-area-inset-top)+84px)]">
+    <div
+      className={
+        "pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+76px)] z-30 flex justify-center px-4 md:top-[calc(env(safe-area-inset-top)+84px)]" +
+        (alwaysTop ? "" : " lg:top-auto lg:bottom-6")
+      }
+    >
       <div
         role={tone === "error" ? "alert" : "status"}
         className={

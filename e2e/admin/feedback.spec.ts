@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { admin, createTestOwner, createTestUser, runId } from "../support/admin";
+import { expect, test, type Page } from "../support/test";
+import { admin, attemptTag, createTestOwner, createTestUser } from "../support/admin";
 import { insertTestFeedback, listFeedbackFiles } from "../support/feedback";
 import { expectNoHorizontalScroll, heading, signIn } from "../support/ui";
 
@@ -17,7 +17,7 @@ async function row(id: string) {
 
 test.describe("Admin feedback inbox", () => {
   test("the owner sees who wrote anonymous feedback and moves it through the statuses", async ({ page }, testInfo) => {
-    const message = `Inbox anon ${runId()}-${testInfo.project.name}`;
+    const message = `Inbox anon ${attemptTag(testInfo)}`;
     const [owner, author] = await Promise.all([createTestOwner("fb-owner"), createTestUser("fb-author")]);
     const item = await insertTestFeedback(author, { message, anonymous: true, photos: 1 });
 
@@ -58,7 +58,7 @@ test.describe("Admin feedback inbox", () => {
   });
 
   test("the owner writes, edits and removes the public reply", async ({ page }, testInfo) => {
-    const message = `Inbox reply ${runId()}-${testInfo.project.name}`;
+    const message = `Inbox reply ${attemptTag(testInfo)}`;
     const [owner, author] = await Promise.all([createTestOwner("fb-owner"), createTestUser("fb-author")]);
     const item = await insertTestFeedback(author, { message });
     await signIn(page, owner, "/admin/feedback");
@@ -100,7 +100,7 @@ test.describe("Admin feedback inbox", () => {
   });
 
   test("the owner deletes abusive feedback, and its photos leave storage", async ({ page }, testInfo) => {
-    const message = `Inbox abuse ${runId()}-${testInfo.project.name}`;
+    const message = `Inbox abuse ${attemptTag(testInfo)}`;
     const [owner, author] = await Promise.all([createTestOwner("fb-owner"), createTestUser("fb-author")]);
     const item = await insertTestFeedback(author, { message, photos: 2, reply: "Please keep it kind." });
     await signIn(page, owner, "/admin/feedback");

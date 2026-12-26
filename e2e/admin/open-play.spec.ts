@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../support/test";
 import { dayLabel, rangeLabel } from "../../src/lib/booking-time";
 import { admin, createTestOwner, createTestUser } from "../support/admin";
 import { freeAdminDay } from "../support/booking";

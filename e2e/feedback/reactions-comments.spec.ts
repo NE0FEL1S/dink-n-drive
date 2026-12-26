@@ -1,5 +1,5 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
-import { admin, createTestUser, runId } from "../support/admin";
+import { expect, test, type Locator, type Page } from "../support/test";
+import { admin, attemptTag, createTestUser } from "../support/admin";
 import { insertTestFeedback, insertTestFeedbackComment } from "../support/feedback";
 import { signIn } from "../support/ui";
 
@@ -15,7 +15,7 @@ async function reactionRows(feedbackId: string) {
 
 test.describe("Feedback reactions and comments", () => {
   test("a member likes, switches to haha, then removes it", async ({ page }, testInfo) => {
-    const message = `React fb ${runId()}-${testInfo.project.name}`;
+    const message = `React fb ${attemptTag(testInfo)}`;
     const [author, member] = await Promise.all([createTestUser("critic"), createTestUser("reactor")]);
     const item = await insertTestFeedback(author, { message });
     await signIn(page, member, "/feedback");
@@ -41,7 +41,7 @@ test.describe("Feedback reactions and comments", () => {
   });
 
   test("a member comments on feedback and deletes their own comment", async ({ page }, testInfo) => {
-    const tag = `${runId()}-${testInfo.project.name}`;
+    const tag = attemptTag(testInfo);
     const [author, member] = await Promise.all([createTestUser("critic"), createTestUser("commenter")]);
     const item = await insertTestFeedback(author, { message: `Talk fb ${tag}` });
     await insertTestFeedbackComment(author, item.id, "Anyone else notice this?");
@@ -76,7 +76,7 @@ test.describe("Feedback reactions and comments", () => {
   });
 
   test("on their own anonymous feedback, the author is told comments show their name", async ({ page }, testInfo) => {
-    const message = `Anon talk ${runId()}-${testInfo.project.name}`;
+    const message = `Anon talk ${attemptTag(testInfo)}`;
     const author = await createTestUser("hidden");
     const item = await insertTestFeedback(author, { message, anonymous: true });
     await signIn(page, author, "/feedback");
@@ -94,7 +94,7 @@ test.describe("Feedback reactions and comments", () => {
   });
 
   test("guests can read feedback comments but log in to write one", async ({ page }, testInfo) => {
-    const message = `Read only fb ${runId()}-${testInfo.project.name}`;
+    const message = `Read only fb ${attemptTag(testInfo)}`;
     const author = await createTestUser("critic");
     const item = await insertTestFeedback(author, { message });
     await insertTestFeedbackComment(author, item.id, "Fixed now, thanks!");

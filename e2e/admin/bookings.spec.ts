@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../support/test";
 import { peso } from "../../src/lib/format";
 import { admin, createTestOwner } from "../support/admin";
 import { freeAdminDay, insertTestBlock, insertTestBooking, pendingReviewBooking } from "../support/booking";

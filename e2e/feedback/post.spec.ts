@@ -1,8 +1,8 @@
-import { expect, test, type Page } from "@playwright/test";
-import { admin, createTestUser, runId } from "../support/admin";
+import { expect, test, type Page } from "../support/test";
+import { admin, attemptTag, createTestUser } from "../support/admin";
 import { solidPng } from "../support/community";
 import { insertTestFeedback, listFeedbackFiles } from "../support/feedback";
-import { signIn } from "../support/ui";
+import { field, signIn } from "../support/ui";
 
 const feedbackCard = (page: Page, message: string) =>
   page.getByRole("article").filter({ visible: true }).filter({ hasText: message });
@@ -13,7 +13,7 @@ const green = { name: "green.png", mimeType: "image/png", buffer: solidPng(400, 
 
 test.describe("Giving feedback", () => {
   test("a member sends anonymous feedback with a photo, then deletes it", async ({ page }, testInfo) => {
-    const message = `Lights flicker ${runId()}-${testInfo.project.name}`;
+    const message = `Lights flicker ${attemptTag(testInfo)}`;
     const member = await createTestUser("reporter");
     await signIn(page, member, "/feedback");
 
@@ -70,7 +70,7 @@ test.describe("Giving feedback", () => {
   });
 
   test("text-only feedback shows the member's name; only their own items have a menu", async ({ page }, testInfo) => {
-    const tag = `${runId()}-${testInfo.project.name}`;
+    const tag = attemptTag(testInfo);
     const [member, other] = await Promise.all([createTestUser("named"), createTestUser("someone")]);
     await insertTestFeedback(other, { message: `Not mine ${tag}` });
     await insertTestFeedback(member, { message: `Replied ${tag}`, reply: "On it!" });
@@ -125,11 +125,15 @@ test.describe("Giving feedback", () => {
     await page.goto("/feedback");
     await page.getByRole("link", { name: "Log in to give feedback" }).filter({ visible: true }).first().click();
     await expect(page).toHaveURL(/\/login\?next=%2Ffeedback$/);
+    await expect(field(page, "Email")).toBeVisible();
 
+    // A fresh tab, as in community/post.spec.ts: on this one the link's in-app navigation can
+    // still be settling in WebKit, which interrupts a page.goto to the same login URL.
+    const tab = await page.context().newPage();
     const newcomer = await createTestUser("newbie", { complete: false });
-    await signIn(page, newcomer, "/feedback");
-    await page.goto("/feedback");
-    await page.getByRole("link", { name: "Complete your profile to give feedback" }).click();
-    await expect(page).toHaveURL(/\/profile\?welcome=1&next=%2Ffeedback$/);
+    await signIn(tab, newcomer, "/feedback");
+    await tab.goto("/feedback");
+    await tab.getByRole("link", { name: "Complete your profile to give feedback" }).click();
+    await expect(tab).toHaveURL(/\/profile\?welcome=1&next=%2Ffeedback$/);
   });
 });

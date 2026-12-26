@@ -57,7 +57,7 @@ export function SettingsForm({ initial, lastChange }: { initial: Values; lastCha
   return (
     <form action={action} className="grid gap-4" noValidate>
       {toast && (
-        <Toast key={toast} tone="success" onDismiss={dismiss}>
+        <Toast key={toast} tone="success" onDismiss={dismiss} alwaysTop>
           Settings saved. New bookings use them from now on.
         </Toast>
       )}
