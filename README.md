@@ -1,6 +1,6 @@
 # Flick n' Dink
 
-**A booking site for a single pickleball court in Luyang, Cebu (Philippines).** Players book the court by the hour and pay with GCash, without needing an account. They can also join open play sessions, share photos in a community feed and leave public feedback. The owner runs everything from an admin dashboard: payment checks, refunds, earnings and settings.
+**A booking site for a single pickleball court in Luyang, Cebu (Philippines).** Players book the court by the hour and pay with GCash or GoTyme, without needing an account. They can also join open play sessions, share photos in a community feed and leave public feedback. The owner runs everything from an admin dashboard: payment checks, refunds, earnings and settings.
 
 Built mobile-first, because most players book from their phones.
 
@@ -11,13 +11,13 @@ Built mobile-first, because most players book from their phones.
 <table>
   <tr>
     <td><img src="docs/screenshots/phone-book-hours.webp" alt="Picking two hours and paddles on a phone" width="220"></td>
-    <td><img src="docs/screenshots/phone-pay.webp" alt="Paying by GCash QR, with a 15-minute hold" width="220"></td>
+    <td><img src="docs/screenshots/phone-pay.webp" alt="Paying by GCash or GoTyme QR, with a 15-minute hold" width="220"></td>
     <td><img src="docs/screenshots/phone-open-play.webp" alt="An open play session with the player list" width="220"></td>
     <td><img src="docs/screenshots/phone-community.webp" alt="The community feed on a phone" width="220"></td>
   </tr>
   <tr>
     <td align="center"><sub>Pick your hours</sub></td>
-    <td align="center"><sub>Pay by GCash</sub></td>
+    <td align="center"><sub>Pay by GCash or GoTyme</sub></td>
     <td align="center"><sub>Join open play</sub></td>
     <td align="center"><sub>Community feed</sub></td>
   </tr>
@@ -26,14 +26,14 @@ Built mobile-first, because most players book from their phones.
 ## What it does
 
 **For players**
-- **Book without an account.** Pick a day and tap a start hour, then extend over free hours and add paddles if needed. Pay by scanning the court's GCash QR and uploading the receipt. The hours are held for 15 minutes while you pay.
-- **My bookings.** See upcoming and past games, cancel unpaid bookings for free, and request a refund on paid ones (the cancellation fee and cutoff come from Settings). Guests see the bookings made in their browser; accounts see theirs on any device.
-- **Open play.** Join a session the owner posts, pay the fee by GCash and see who's going (first name and initial only).
+- **Book without an account.** Pick a day and tap a start hour, then extend over free hours and add paddles if needed. Choose GCash or GoTyme, scan the court's QR and upload the receipt. The hours are held for 15 minutes while you pay.
+- **My bookings.** See upcoming and past games, delete unpaid bookings for free without waiting for the hold to run out, and request a refund on paid ones (the cancellation fee and cutoff come from Settings). Guests see the bookings made in their browser; accounts see theirs on any device.
+- **Open play.** Join a session the owner posts, pay the fee by GCash or GoTyme and see who's going (first name and initial only).
 - **Community and feedback.** Share photos, react and comment. Feedback has a status (Open, In progress, Resolved), the owner replies publicly, and you can post anonymously.
 
 **For the owner**
 - A dashboard covering:
-  - a **payment queue** with each GCash receipt to approve or reject
+  - a **payment queue** with each GCash or GoTyme receipt to approve or reject
   - **bookings** with filters and Excel/PDF exports
   - an **earnings** summary and chart
   - **refunds**, with a searchable history and the screenshot of every refund sent
@@ -46,7 +46,7 @@ Built mobile-first, because most players book from their phones.
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/desktop-admin-payments.webp" alt="Payment queue with GCash receipts"></td>
+    <td><img src="docs/screenshots/desktop-admin-payments.webp" alt="Payment queue with GCash and GoTyme receipts"></td>
     <td><img src="docs/screenshots/desktop-community.webp" alt="Community feed on a laptop"></td>
   </tr>
   <tr>
@@ -92,7 +92,7 @@ flowchart LR
 
 ## Testing
 
-- **288 end-to-end tests** (Playwright): 96 scenarios, each run on an iPhone (WebKit), an Android phone (Chromium) and desktop Chrome. They run automatically against the staging deployment after every merge. Test data is tagged and deleted after each run, so runs can share one database.
+- **312 end-to-end tests** (Playwright): 104 scenarios, each set up for an iPhone (WebKit), an Android phone (Chromium) and desktop Chrome. They run automatically against the staging deployment after every merge. Test data is tagged and deleted after each run, so runs can share one database.
 - **8 SQL check suites** ([`supabase/checks/`](supabase/checks)): about 540 checks on every database function and RLS policy. Each suite runs inside a transaction that is rolled back.
 - A **360 px mobile checklist** on every screen: no sideways scroll, 44 px+ tap targets, safe areas.
 
