@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import ExcelJS from "exceljs";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../support/test";
 import { admin, createTestOwner, createTestUser } from "../support/admin";
 import { freeAdminDay, insertTestBlock, insertTestBooking, pendingReviewBooking } from "../support/booking";
 import { signIn } from "../support/ui";

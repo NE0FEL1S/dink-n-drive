@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { admin, createTestUser, runId } from "../support/admin";
+import { expect, test, type Page } from "../support/test";
+import { admin, attemptTag, createTestUser } from "../support/admin";
 import { solidPng } from "../support/community";
 import { insertTestFeedback, listFeedbackFiles } from "../support/feedback";
 import { field, signIn } from "../support/ui";
@@ -13,7 +13,7 @@ const green = { name: "green.png", mimeType: "image/png", buffer: solidPng(400, 
 
 test.describe("Giving feedback", () => {
   test("a member sends anonymous feedback with a photo, then deletes it", async ({ page }, testInfo) => {
-    const message = `Lights flicker ${runId()}-${testInfo.project.name}`;
+    const message = `Lights flicker ${attemptTag(testInfo)}`;
     const member = await createTestUser("reporter");
     await signIn(page, member, "/feedback");
 
@@ -70,7 +70,7 @@ test.describe("Giving feedback", () => {
   });
 
   test("text-only feedback shows the member's name; only their own items have a menu", async ({ page }, testInfo) => {
-    const tag = `${runId()}-${testInfo.project.name}`;
+    const tag = attemptTag(testInfo);
     const [member, other] = await Promise.all([createTestUser("named"), createTestUser("someone")]);
     await insertTestFeedback(other, { message: `Not mine ${tag}` });
     await insertTestFeedback(member, { message: `Replied ${tag}`, reply: "On it!" });

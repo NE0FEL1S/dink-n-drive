@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { admin, createTestUser, runId } from "../support/admin";
+import { expect, test, type Page } from "../support/test";
+import { admin, attemptTag, createTestUser } from "../support/admin";
 import { insertTestPost, listCommunityFiles, solidPng } from "../support/community";
 import { field, signIn } from "../support/ui";
 
@@ -14,7 +14,7 @@ const navy = { name: "navy.png", mimeType: "image/png", buffer: solidPng(200, 20
 
 test.describe("Posting to the community", () => {
   test("a member posts two photos with a caption", async ({ page }, testInfo) => {
-    const caption = `New post ${runId()}-${testInfo.project.name}`;
+    const caption = `New post ${attemptTag(testInfo)}`;
     const member = await createTestUser("writer");
     await signIn(page, member, "/community");
 
@@ -57,7 +57,7 @@ test.describe("Posting to the community", () => {
   });
 
   test("the author edits the caption, then deletes the post", async ({ page }, testInfo) => {
-    const tag = `${runId()}-${testInfo.project.name}`;
+    const tag = attemptTag(testInfo);
     const [member, other] = await Promise.all([createTestUser("editor"), createTestUser("other")]);
     const post = await insertTestPost(member, { caption: `Before ${tag}`, photos: 2 });
     await insertTestPost(other, { caption: `Not mine ${tag}` });

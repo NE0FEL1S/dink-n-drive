@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { createTestUser, runId } from "../support/admin";
+import { expect, test, type Page } from "../support/test";
+import { attemptTag, createTestUser } from "../support/admin";
 import { insertTestComment, insertTestPost, insertTestReaction } from "../support/community";
 import { expectNoHorizontalScroll, heading, signIn } from "../support/ui";
 
@@ -9,7 +9,7 @@ const postCard = (page: Page, caption: string) =>
 
 test.describe("Community feed", () => {
   test("guests browse posts, and reacting sends them to log in", async ({ page }, testInfo) => {
-    const tag = `${runId()}-${testInfo.project.name}`;
+    const tag = attemptTag(testInfo);
     const [author, fan] = await Promise.all([createTestUser("poster"), createTestUser("fan")]);
 
     const single = await insertTestPost(author, { caption: `Feed check ${tag}\nSecond line`, editedAt: new Date() });
@@ -54,8 +54,7 @@ test.describe("Community feed", () => {
   });
 
   test("older posts load with Load more, without repeats", async ({ page }, testInfo) => {
-    // The retry number keeps a second attempt from also counting the first attempt's posts.
-    const tag = `${runId()}-${testInfo.project.name}-${testInfo.retry}`;
+    const tag = attemptTag(testInfo);
     const author = await createTestUser("pager");
     // Over an hour old, so they don't count toward the 5-posts-an-hour limit, and older than
     // anything posted during this run. #0 is the newest, #10 the oldest.
@@ -85,7 +84,7 @@ test.describe("Community feed", () => {
   });
 
   test("members see their own reaction", async ({ page }, testInfo) => {
-    const tag = `${runId()}-${testInfo.project.name}`;
+    const tag = attemptTag(testInfo);
     const [author, member] = await Promise.all([createTestUser("poster"), createTestUser("member")]);
     const post = await insertTestPost(author, { caption: `Reacted ${tag}` });
     await insertTestReaction(member, post.id, "like");

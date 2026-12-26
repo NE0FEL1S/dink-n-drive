@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../support/test";
 import { dayLabel, slotStartIso } from "../../src/lib/booking-time";
 import { peso } from "../../src/lib/format";
 import { admin, createTestUser, testEmail, testPhone } from "../support/admin";

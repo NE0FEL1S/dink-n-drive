@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext } from "@playwright/test";
+import { expect, test, type APIRequestContext } from "../support/test";
 
 /**
  * Search and sharing: robots.txt, the sitemap, and the head tags crawlers and link previews read.

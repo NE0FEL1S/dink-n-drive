@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { admin, createTestOwner, createTestUser, runId } from "../support/admin";
+import { expect, test, type Page } from "../support/test";
+import { admin, attemptTag, createTestOwner, createTestUser } from "../support/admin";
 import { insertTestComment, insertTestPost, listCommunityFiles } from "../support/community";
 import { insertTestFeedback, insertTestFeedbackComment } from "../support/feedback";
 import { expectNoHorizontalScroll, heading, signIn } from "../support/ui";
@@ -11,7 +11,7 @@ const sheet = (page: Page) => page.getByRole("dialog").filter({ visible: true })
 
 test.describe("Admin moderation", () => {
   test("the owner deletes a post, and its photos leave storage", async ({ page }, testInfo) => {
-    const caption = `Moderate post ${runId()}-${testInfo.project.name}`;
+    const caption = `Moderate post ${attemptTag(testInfo)}`;
     const [owner, author, fan] = await Promise.all([createTestOwner("mod-owner"), createTestUser("mod-author"), createTestUser("mod-fan")]);
     const post = await insertTestPost(author, { caption, photos: 2 });
     await insertTestComment(fan, post.id, "Nice!");
@@ -45,7 +45,7 @@ test.describe("Admin moderation", () => {
   });
 
   test("the owner deletes a comment", async ({ page }, testInfo) => {
-    const tag = `${runId()}-${testInfo.project.name}`;
+    const tag = attemptTag(testInfo);
     const [owner, author, rude] = await Promise.all([createTestOwner("mod-owner"), createTestUser("mod-author"), createTestUser("mod-rude")]);
     const post = await insertTestPost(author, { caption: `Commented ${tag}` });
     await insertTestComment(rude, post.id, `Rude words ${tag}`);
@@ -68,7 +68,7 @@ test.describe("Admin moderation", () => {
   });
 
   test("feedback comments are listed too; comments on deleted posts or feedback are not", async ({ page }, testInfo) => {
-    const tag = `${runId()}-${testInfo.project.name}`;
+    const tag = attemptTag(testInfo);
     const [owner, author, talker] = await Promise.all([createTestOwner("mod-owner"), createTestUser("mod-author"), createTestUser("mod-talker")]);
     const item = await insertTestFeedback(author, { message: `Feedback ${tag}`, anonymous: true });
     const goneItem = await insertTestFeedback(author, { message: `Gone feedback ${tag}`, deleted: true });

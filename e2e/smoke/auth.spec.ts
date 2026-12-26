@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../support/test";
 import { TEST_PASSWORD, createTestUser, testEmail, testPhone } from "../support/admin";
 import { button, expectNoHorizontalScroll, field, heading, signIn } from "../support/ui";
 
