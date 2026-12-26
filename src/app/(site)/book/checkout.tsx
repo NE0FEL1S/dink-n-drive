@@ -3,7 +3,8 @@
 import { CheckCircle2, ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { GcashPayStep } from "@/components/gcash-pay-step";
+import { QrPayStep } from "@/components/qr-pay-step";
+import type { PayQrs } from "@/lib/pay-qr";
 import { Button, buttonClass, Spinner } from "@/components/ui/button";
 import { Field, FormMessage } from "@/components/ui/field";
 import type { BookingErrorInfo } from "@/lib/booking-errors";
@@ -12,7 +13,6 @@ import { peso } from "@/lib/format";
 import { createBooking, startProofUpload, submitProof, type CreatedBooking } from "./actions";
 
 export type Account = { name: string | null; email: string | null; phone: string | null } | null;
-export type GcashQr = import("@/lib/gcash").GcashQr | null;
 type Sel = { start: number; end: number };
 
 /* ---------------------------------------------------------------------------------------------- */
@@ -194,35 +194,35 @@ export function DetailsStep(props: {
           {pending ? <Spinner /> : null}
           {pending ? "Holding your hours…" : `Book and pay ${peso(props.total)}`}
         </Button>
-        <p className="text-center text-sm text-slate-500">We hold your hours for {props.holdMinutes} minutes while you pay with GCash.</p>
+        <p className="text-center text-sm text-slate-500">We hold your hours for {props.holdMinutes} minutes while you pay with GCash or GoTyme.</p>
       </div>
     </form>
   );
 }
 
 /* ---------------------------------------------------------------------------------------------- */
-/* step 3: GCash QR + proof upload                                                                 */
+/* step 3: payment QR + proof upload                                                               */
 /* ---------------------------------------------------------------------------------------------- */
 
 export function PayStep(props: {
   booking: CreatedBooking;
   /** server clock − client clock, so the countdown matches the database */
   skewMs: number;
-  qr: GcashQr;
+  qrs: PayQrs;
   holdMinutes: number;
   onExpired: () => void;
   onDone: () => void;
 }) {
   const { booking } = props;
   return (
-    <GcashPayStep
+    <QrPayStep
       refCode={booking.ref}
       amount={booking.total}
       holdExpiresAt={booking.holdExpiresAt}
       skewMs={props.skewMs}
-      qr={props.qr}
-      closeGuard="Your hours are held while you pay. You can still upload your GCash screenshot from My bookings until the timer runs out. Close anyway?"
-      expiredText={`No payment proof arrived within ${props.holdMinutes} minutes, so booking ${booking.ref} was released. If you already paid, message the court owner with your GCash receipt.`}
+      qrs={props.qrs}
+      closeGuard="Your hours are held while you pay. You can still upload your payment screenshot from My bookings until the timer runs out. Close anyway?"
+      expiredText={`No payment proof arrived within ${props.holdMinutes} minutes, so booking ${booking.ref} was released. If you already paid, message the court owner with your receipt.`}
       expiredAction="Pick hours again"
       onExpired={props.onExpired}
       onDone={props.onDone}
@@ -230,8 +230,8 @@ export function PayStep(props: {
         const slot = await startProofUpload(booking.id);
         return slot.ok ? { ok: true, path: slot.path, token: slot.uploadToken } : { ok: false, message: slot.error.message };
       }}
-      submit={async (path) => {
-        const saved = await submitProof(booking.id, path);
+      submit={async (path, method) => {
+        const saved = await submitProof(booking.id, path, method);
         return saved.ok ? { ok: true } : { ok: false, message: saved.error.message };
       }}
       footnote="Closed this by accident? Upload from My bookings while the timer runs."
@@ -250,7 +250,7 @@ export function DoneStep({ booking, isGuest, showMyBookingsLink = true }: { book
       <div>
         <p className="text-xl font-semibold text-navy-900">Payment sent for review</p>
         <p className="mt-1 text-[15px] text-slate-500">
-          The court owner checks the GCash payment and confirms your booking. Your hours stay held meanwhile.
+          The court owner checks the payment and confirms your booking. Your hours stay held meanwhile.
         </p>
       </div>
       <div className="mx-auto rounded-[var(--radius-control)] bg-info-bg px-4 py-2 text-info">

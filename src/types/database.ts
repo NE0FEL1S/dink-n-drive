@@ -34,6 +34,7 @@ export type Database = {
           kind: Database["public"]["Enums"]["booking_kind"]
           paddle_fee: number
           paddle_rented: boolean
+          payment_method: string | null
           payment_proof_path: string | null
           payment_submitted_at: string | null
           ref_code: string
@@ -68,6 +69,7 @@ export type Database = {
           kind?: Database["public"]["Enums"]["booking_kind"]
           paddle_fee?: number
           paddle_rented?: boolean
+          payment_method?: string | null
           payment_proof_path?: string | null
           payment_submitted_at?: string | null
           ref_code: string
@@ -102,6 +104,7 @@ export type Database = {
           kind?: Database["public"]["Enums"]["booking_kind"]
           paddle_fee?: number
           paddle_rented?: boolean
+          payment_method?: string | null
           payment_proof_path?: string | null
           payment_submitted_at?: string | null
           ref_code?: string
@@ -276,6 +279,7 @@ export type Database = {
           hold_expires_at: string | null
           id: string
           open_play_id: string
+          payment_method: string | null
           payment_proof_path: string | null
           payment_submitted_at: string | null
           player_name: string
@@ -297,6 +301,7 @@ export type Database = {
           hold_expires_at?: string | null
           id?: string
           open_play_id: string
+          payment_method?: string | null
           payment_proof_path?: string | null
           payment_submitted_at?: string | null
           player_name: string
@@ -318,6 +323,7 @@ export type Database = {
           hold_expires_at?: string | null
           id?: string
           open_play_id?: string
+          payment_method?: string | null
           payment_proof_path?: string | null
           payment_submitted_at?: string | null
           player_name?: string
@@ -661,6 +667,7 @@ export type Database = {
           close_hour: number
           court_name: string
           gcash_qr_path: string | null
+          gotyme_qr_path: string | null
           hold_minutes: number
           hourly_rate: number
           id: boolean
@@ -679,6 +686,7 @@ export type Database = {
           close_hour?: number
           court_name?: string
           gcash_qr_path?: string | null
+          gotyme_qr_path?: string | null
           hold_minutes?: number
           hourly_rate?: number
           id?: boolean
@@ -697,6 +705,7 @@ export type Database = {
           close_hour?: number
           court_name?: string
           gcash_qr_path?: string | null
+          gotyme_qr_path?: string | null
           hold_minutes?: number
           hourly_rate?: number
           id?: boolean
@@ -1134,11 +1143,11 @@ export type Database = {
         }[]
       }
       submit_payment_proof: {
-        Args: { p_booking_id: string; p_guest_token?: string; p_path: string }
+        Args: { p_booking_id: string; p_guest_token?: string; p_method?: string; p_path: string }
         Returns: Database["public"]["Enums"]["booking_status"]
       }
       submit_registration_proof: {
-        Args: { p_path: string; p_registration_id: string }
+        Args: { p_method?: string; p_path: string; p_registration_id: string }
         Returns: Database["public"]["Enums"]["registration_status"]
       }
     }

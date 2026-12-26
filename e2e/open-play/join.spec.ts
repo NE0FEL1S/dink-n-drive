@@ -32,7 +32,7 @@ test.describe("Joining open play", () => {
     await expect(flow.getByText("Payment sent for review")).toBeVisible({ timeout: 30_000 });
     await flow.getByRole("button", { name: "Done" }).click();
 
-    await expect(session(page)).toContainText("Your GCash screenshot is with the owner.");
+    await expect(session(page)).toContainText("Your payment screenshot is with the owner.");
     await expect(session(page)).toContainText("1 of 6 spots taken");
     const { data: reg } = await admin().from("open_play_registrations").select("id, status, fee, payment_proof_path").eq("user_id", ana.id).single();
     expect(reg).toMatchObject({ status: "pending_review", fee: 150 });

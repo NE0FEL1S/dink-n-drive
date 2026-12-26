@@ -4,7 +4,7 @@ import { loadTakenHours } from "@/lib/availability";
 import { manilaDay, nowMs as readClock } from "@/lib/booking-time";
 import { hourLabel, peso } from "@/lib/format";
 import { getPublicSettings } from "@/lib/settings";
-import { gcashQr } from "@/lib/gcash";
+import { payQrs } from "@/lib/pay-qr";
 import { toLocalPhMobile } from "@/lib/phone";
 import { BookingFlow } from "./booking-flow";
 
@@ -45,7 +45,7 @@ export async function BookingData({ variant }: { variant: "sheet" | "page" }) {
           ? { name: profile.full_name, email: profile.email, phone: profile.phone ? toLocalPhMobile(profile.phone) : null }
           : null
       }
-      qr={gcashQr(s.gcash_qr_path)}
+      qrs={payQrs(s)}
     />
   );
 }

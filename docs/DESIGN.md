@@ -264,7 +264,8 @@ On phones it's a bottom sheet; on laptops, a centered dialog. `/book` renders th
 **Pay** (after confirming)
 - Hold countdown ("Pay within 14:32") in a `#FDF3E1` banner.
 - Amount in large tabular numbers.
-- GCash QR on a white card. **Phones can't scan their own screen**, so include:
+- **Pay with** (added 2026-12-26): a two-part switch, **GCash | GoTyme**, above the QR (48 px, `ice-100` track, the chosen side white, a dot in each brand's color). It changes the QR, the steps and the receipt title. It's hidden while only one QR is set in Settings. The Payments queue says which app the money should be in.
+- Payment QR on a white card. **Phones can't scan their own screen**, so include:
   - A **"Save QR to Photos"** button, with the steps "Open GCash → Scan QR → Upload from gallery".
   - On iPhone, also say "or long-press the QR and tap Save to Photos".
 - "Upload payment screenshot": a big dashed-border drop area (`accept="image/*"`, which opens the photo picker or camera on both platforms), with a preview and a "Change" option before submitting.
@@ -371,7 +372,7 @@ On phones it's a bottom sheet; on laptops, a centered dialog. `/book` renders th
   - **Elsewhere:** an open play's court time shows in Bookings and the Block hours sheet as "Blocked · Open play" with **Manage in Open Play →** instead of Remove block. Settings → Prices gains **Open play fee (per player)**.
 - **Built (Phase 3G), Settings:** one white card per group (Court · Prices · Opening hours · Booking rules · Cancellations), each with a bold title, a short grey note where it matters ("Bookings already made keep the prices they were made with."), and fields in two columns from 640 px. Money fields have a ₱ prefix; counts have a grey unit on the right ("min", "days ahead", "hours before"); hours are selects ("12:00 AM (midnight)"). Errors show under each field, and the page scrolls to the first one.
   - A white **Save settings** bar sticks to the bottom of the screen while the form is on screen, with "Last changed … by …" and any form error.
-  - **GCash QR** card below: "Now" (the current QR, max 240 px) and "Replace" (dashed drop area → preview → **Save new QR**). Small JPG/PNG/WebP files are uploaded unchanged (QR edges stay sharp); big photos are shrunk. The previous QR file is kept for a while (other deployments may still show it from cached settings).
+  - **GCash QR** and **GoTyme QR** cards (one each, `PayQrCard`): "Now" (the current QR, max 240 px) and "Replace" (dashed drop area → preview → **Save new QR**). Small JPG/PNG/WebP files are uploaded unchanged (QR edges stay sharp); big photos are shrunk. The previous QR file is kept for a while (other deployments may still show it from cached settings).
   - Saving shows a toast under the header.
 - **Built (Phase 3F), Exports:** two small white buttons, **Excel** and **PDF** (download icon), on the right of the "7 bookings" line. They download every booking matching the current filter (all pages), built on the server at `/admin/bookings/export`.
   - **Excel:** "Bookings" sheet (navy header row, frozen, with filters; ₱ money format; one row per booking; an ice "Totals" row of the confirmed bookings) and a "Summary" sheet (court name, period, filter, the 8 summary values).
