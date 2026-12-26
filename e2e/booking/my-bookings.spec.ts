@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { slotStartIso } from "../../src/lib/booking-time";
 import { admin, createTestUser, testEmail, testPhone } from "../support/admin";
-import { freeTestDay } from "../support/booking";
+import { freeTestDay, releaseTestDays } from "../support/booking";
 import { button, signIn } from "../support/ui";
 
 const RECEIPT_PNG = Buffer.from(
@@ -35,6 +35,8 @@ async function guestBooking(token: string, day: string, hour: number) {
 const card = (page: Page, ref: string) => page.getByRole("article", { name: `Booking ${ref}` }).filter({ visible: true });
 const tab = (page: Page, name: RegExp) => page.getByRole("tab", { name }).filter({ visible: true });
 
+test.afterEach(releaseTestDays);
+
 test.describe("my bookings", () => {
   test("guest: sees this browser's bookings, cancels one, pays another", async ({ page, context, browser, baseURL }, info) => {
     const token = await becomeGuest(context, baseURL!);
@@ -50,9 +52,9 @@ test.describe("my bookings", () => {
     await expect(card(page, toCancel.ref)).toContainText("Pending payment");
     await expect(card(page, toCancel.ref)).toContainText(/Pay within \d+:\d\d/);
 
-    // cancel an unpaid booking: free and instant
-    await card(page, toCancel.ref).getByRole("button", { name: "Cancel" }).click();
-    await page.getByRole("dialog", { name: "Cancel this booking?" }).getByRole("button", { name: "Yes, cancel booking" }).click();
+    // delete an unpaid booking: free and instant
+    await card(page, toCancel.ref).getByRole("button", { name: "Delete booking" }).click();
+    await page.getByRole("dialog", { name: "Delete this booking?" }).getByRole("button", { name: "Yes, delete" }).click();
     await expect(tab(page, /^Upcoming \(1\)$/)).toBeVisible();
     const { data: cancelled } = await admin().from("bookings").select("status, cancelled_by").eq("id", toCancel.id).single();
     expect(cancelled).toEqual({ status: "cancelled", cancelled_by: "customer" });

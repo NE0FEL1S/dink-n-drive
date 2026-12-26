@@ -3,6 +3,7 @@
 import { CheckCircle2, ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
+import { DeleteUnpaid } from "@/components/delete-unpaid";
 import { QrPayStep } from "@/components/qr-pay-step";
 import type { PayQrs } from "@/lib/pay-qr";
 import { Button, buttonClass, Spinner } from "@/components/ui/button";
@@ -212,6 +213,8 @@ export function PayStep(props: {
   holdMinutes: number;
   onExpired: () => void;
   onDone: () => void;
+  /** The customer deleted the booking instead of paying. */
+  onDeleted: () => void;
 }) {
   const { booking } = props;
   return (
@@ -235,6 +238,7 @@ export function PayStep(props: {
         return saved.ok ? { ok: true } : { ok: false, message: saved.error.message };
       }}
       footnote="Closed this by accident? Upload from My bookings while the timer runs."
+      extra={<DeleteUnpaid bookingId={booking.id} onDeleted={props.onDeleted} />}
     />
   );
 }

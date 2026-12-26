@@ -1,11 +1,11 @@
 "use client";
 
-import { CalendarPlus, Timer } from "lucide-react";
+import { CalendarPlus, Timer, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
-import { Button, buttonClass, Spinner } from "@/components/ui/button";
-import { FormMessage } from "@/components/ui/field";
+import { useEffect, useState } from "react";
+import { ConfirmDeleteUnpaid, deleteButtonClass } from "@/components/delete-unpaid";
+import { Button, buttonClass } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
 import { StatusBadge, type BookingStatus } from "@/components/ui/status-badge";
 import { dayLabel, manilaDay, rangeLabel } from "@/lib/booking-time";
@@ -13,7 +13,6 @@ import { peso } from "@/lib/format";
 import type { PayQrs } from "@/lib/pay-qr";
 import type { Database } from "@/types/database";
 import { DoneStep, PayStep } from "../book/checkout";
-import { cancelUnpaidBooking } from "./actions";
 import { CancelPaidForm, RefundNote, RefundProof } from "./cancel-paid";
 
 export type MyBooking = Database["public"]["Functions"]["my_bookings"]["Returns"][number];
@@ -158,6 +157,10 @@ export function BookingList(props: {
                 setPaid(true);
                 router.refresh();
               }}
+              onDeleted={() => {
+                setPaying(null);
+                router.refresh();
+              }}
               onExpired={() => {
                 setPaying(null);
                 router.refresh();
@@ -166,17 +169,22 @@ export function BookingList(props: {
           ))}
       </Sheet>
 
-      <Sheet open={cancelling !== null} title="Cancel this booking?" onClose={() => setCancelling(null)}>
+      <Sheet open={cancelling !== null} title={cancelling?.status === "pending_payment" ? "Delete this booking?" : "Cancel this booking?"} onClose={() => setCancelling(null)}>
         {cancelling &&
           (cancelling.status === "pending_payment" ? (
-            <CancelUnpaid
-              booking={cancelling}
-              onDone={() => {
-                setCancelling(null);
-                router.refresh();
-              }}
-              onKeep={() => setCancelling(null)}
-            />
+            <div className="grid gap-3">
+              <p className="text-[15px] font-semibold text-navy-900">
+                <span className="tabular">{cancelling.ref_code}</span> · {whenLabel(cancelling)}
+              </p>
+              <ConfirmDeleteUnpaid
+                bookingId={cancelling.id}
+                onDeleted={() => {
+                  setCancelling(null);
+                  router.refresh();
+                }}
+                onKeep={() => setCancelling(null)}
+              />
+            </div>
           ) : (
             <CancelPaidForm
               booking={cancelling}
@@ -253,8 +261,8 @@ function BookingCard(props: {
             <Button variant="cta" className="flex-1" onClick={props.onPay}>
               Pay now
             </Button>
-            <Button variant="secondary" onClick={props.onCancel}>
-              Cancel
+            <Button variant="secondary" className={`size-12 px-0! ${deleteButtonClass}`} aria-label="Delete booking" title="Delete booking" onClick={props.onCancel}>
+              <Trash2 className="size-5" aria-hidden="true" />
             </Button>
           </div>
         </div>
@@ -290,40 +298,5 @@ function BookingCard(props: {
         </div>
       )}
     </article>
-  );
-}
-
-function CancelUnpaid({ booking: b, onDone, onKeep }: { booking: MyBooking; onDone: () => void; onKeep: () => void }) {
-  const [pending, start] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-  const day = manilaDay(Date.parse(b.start_at));
-  return (
-    <div className="grid gap-4">
-      <p className="text-[15px] text-navy-700">
-        <b className="tabular">{b.ref_code}</b> · {dayLabel(day)} · {rangeLabel(manilaHourOf(b.start_at, day), manilaHourOf(b.end_at, day))}
-      </p>
-      <p className="text-[15px] text-slate-500">It&apos;s free, because you haven&apos;t paid yet. The hours open up for others right away.</p>
-      {error && <FormMessage tone="error">{error}</FormMessage>}
-      <div className="grid gap-2">
-        <Button
-          variant="secondary"
-          className="w-full border-danger/30! text-danger! hover:bg-danger-bg! active:bg-danger-bg!"
-          disabled={pending}
-          onClick={() =>
-            start(async () => {
-              const r = await cancelUnpaidBooking(b.id);
-              if (r.ok) onDone();
-              else setError(r.error.message);
-            })
-          }
-        >
-          {pending && <Spinner />}
-          Yes, cancel booking
-        </Button>
-        <Button variant="ghost" className="w-full" onClick={onKeep} disabled={pending}>
-          Keep it
-        </Button>
-      </div>
-    </div>
   );
 }

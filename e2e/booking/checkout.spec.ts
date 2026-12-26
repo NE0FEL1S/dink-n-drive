@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { dayLabel, slotStartIso } from "../../src/lib/booking-time";
 import { peso } from "../../src/lib/format";
 import { admin, createTestUser, testEmail, testPhone } from "../support/admin";
-import { freeTestDay } from "../support/booking";
+import { freeTestDay, releaseTestDays } from "../support/booking";
 import { button, field, signIn } from "../support/ui";
 
 
@@ -27,6 +27,8 @@ async function pickHours(page: Page, day: string, from: RegExp, to?: RegExp) {
   if (to) await slot(page, to).click();
   await button(page, "Continue").click();
 }
+
+test.afterEach(releaseTestDays);
 
 test.describe("checkout", () => {
   test("guest: details → GCash QR + countdown → upload receipt → pending review", async ({ page, context }, info) => {
@@ -96,6 +98,52 @@ test.describe("checkout", () => {
     await expect(page.getByText("Payment sent for review").filter({ visible: true })).toBeVisible({ timeout: 30_000 });
     const { data: b } = await admin().from("bookings").select("status, payment_method").eq("contact_email", email).single();
     expect(b).toEqual({ status: "pending_review", payment_method: "gotyme" });
+  });
+
+  test("a guest can delete an unpaid booking, from the payment step and from the hours", async ({ page }, info) => {
+    const rate = await hourlyRate();
+    const day = await freeTestDay(info.project.name, "checkout-delete");
+    const book = async (email: string) => {
+      await pickHours(page, day, /^10:00\sAM to 11:00\sAM/);
+      await field(page, "Full name").fill("E2E Checkout Delete");
+      await field(page, "Email").fill(email);
+      await field(page, "Mobile number").fill(testPhone());
+      await button(page, `Book and pay ${peso(rate)}`).click();
+      await expect(page.getByText(/^Pay within/).filter({ visible: true })).toBeVisible();
+    };
+    const row = async (email: string) => (await admin().from("bookings").select("ref_code, status, cancelled_by").eq("contact_email", email).single()).data!;
+    const free = slot(page, /^10:00\sAM to 11:00\sAM, available/);
+
+    // from the payment step: asks first, then back to the hours, which are free again
+    const first = testEmail(`delete-a-${info.project.name}`);
+    await book(first);
+    await button(page, "Delete this booking").click();
+    await button(page, "Keep it").click();
+    expect((await row(first)).status).toBe("pending_payment");
+    await button(page, "Delete this booking").click();
+    await button(page, "Yes, delete").click();
+    await page.getByRole("button", { name: dayLabel(day), exact: true }).filter({ visible: true }).click();
+    await expect(free).toBeVisible();
+    expect(await row(first)).toMatchObject({ status: "cancelled", cancelled_by: "customer" });
+
+    // left without paying: the booking waits above the hours, to pay or delete
+    const second = testEmail(`delete-b-${info.project.name}`);
+    await book(second);
+    const { ref_code: ref } = await row(second);
+    await page.goto("/book");
+    const waiting = page.getByRole("list", { name: "Waiting for your payment" }).filter({ visible: true });
+    await expect(waiting).toContainText("Not paid yet");
+    await waiting.getByRole("button", { name: "Pay" }).click();
+    await expect(page.getByText(ref, { exact: true }).filter({ visible: true })).toBeVisible();
+
+    await page.goto("/book");
+    await page.getByRole("button", { name: dayLabel(day), exact: true }).filter({ visible: true }).click();
+    await expect(slot(page, /^10:00\sAM to 11:00\sAM, booked/)).toBeVisible();
+    await waiting.getByRole("button", { name: `Delete booking ${ref}` }).click();
+    await waiting.getByRole("button", { name: "Yes, delete" }).click();
+    await expect(waiting).toHaveCount(0);
+    await expect(free).toBeVisible();
+    expect((await row(second)).status).toBe("cancelled");
   });
 
   test("a phone number with 2 unpaid bookings can't book a third", async ({ page }, info) => {

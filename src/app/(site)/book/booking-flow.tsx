@@ -5,9 +5,10 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import { Button } from "@/components/ui/button";
 import { addDays, dayLabel, dayParts, rangeLabel, slotStartIso, slotStartMs, timeLabel } from "@/lib/booking-time";
 import { peso } from "@/lib/format";
-import { fetchAvailability, type CreatedBooking } from "./actions";
+import { fetchAvailability, fetchHeldBookings, type CreatedBooking, type HeldBooking } from "./actions";
 import type { PayQrs } from "@/lib/pay-qr";
 import { DetailsStep, DoneStep, PayStep, type Account } from "./checkout";
+import { HeldBookings } from "./held-bookings";
 
 export type FlowSettings = {
   hourlyRate: number;
@@ -57,6 +58,8 @@ export function BookingFlow({ settings, today, nowMs, initialTaken, variant, acc
   // the booking once created (its hours then show as taken, so it no longer lives in `sel`)
   const [booked, setBooked] = useState<{ booking: CreatedBooking; skewMs: number } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // this customer's own unpaid bookings, shown above the hours
+  const [mine, setMine] = useState<{ held: HeldBooking[]; skewMs: number }>({ held: [], skewMs: 0 });
   const scrollRef = useRef<HTMLDivElement>(null);
   const [loading, startLoading] = useTransition();
 
@@ -89,6 +92,18 @@ export function BookingFlow({ settings, today, nowMs, initialTaken, variant, acc
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, [day, load]);
+
+  // every time the hours show: on opening, and after leaving the payment step
+  useEffect(() => {
+    if (step !== "pick") return;
+    let current = true;
+    fetchHeldBookings()
+      .then((r) => current && setMine({ held: r.held, skewMs: r.serverNow - Date.now() }))
+      .catch(() => {}); // only a shortcut: My bookings has them too
+    return () => {
+      current = false;
+    };
+  }, [step]);
 
   const taken = useMemo(() => new Set(takenByDay[day] ?? []), [takenByDay, day]);
   const known = takenByDay[day] !== undefined;
@@ -173,6 +188,11 @@ export function BookingFlow({ settings, today, nowMs, initialTaken, variant, acc
         qrs={qrs}
         holdMinutes={settings.holdMinutes}
         onDone={() => go("done")}
+        onDeleted={() => {
+          setBooked(null);
+          setTakenByDay({}); // it may have been on another day
+          go("pick");
+        }}
         onExpired={() => {
           setBooked(null);
           load(day);
@@ -183,6 +203,20 @@ export function BookingFlow({ settings, today, nowMs, initialTaken, variant, acc
       <DoneStep booking={booked.booking} isGuest={!account} />
     ) : (
       <>
+        <HeldBookings
+          key={mine.held.map((b) => b.id).join()}
+          held={mine.held}
+          skewMs={mine.skewMs}
+          onPay={(b) => {
+            setBooked({ booking: b, skewMs: mine.skewMs });
+            setSel(null);
+            go("pay");
+          }}
+          onDeleted={(b) => {
+            setMine((m) => ({ ...m, held: m.held.filter((x) => x.id !== b.id) }));
+            setTakenByDay({}); // its hours are free again
+          }}
+        />
         <DateStrip today={today} day={day} maxAdvanceDays={settings.maxAdvanceDays} onPick={pickDay} />
 
         <section aria-labelledby="hours-title" className="mt-5">
