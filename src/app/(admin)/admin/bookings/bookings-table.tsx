@@ -111,7 +111,7 @@ export function BookingsTable({ rows, proofUrls }: Props) {
                     {note && <p className="line-clamp-2">{note}</p>}
                     {review && <p>{review}</p>}
                     <div className="flex flex-wrap items-center justify-between gap-x-3">
-                      <ReceiptButton url={proofUrls.get(r.id)} code={r.ref} />
+                      <ReceiptButton url={proofUrls.get(r.id)} code={r.ref} method={r.payMethod} />
                       {r.cancellable && (
                         <span className="-mr-3 ml-auto">
                           <OwnerCancelButton row={r} />
@@ -196,7 +196,7 @@ export function BookingsTable({ rows, proofUrls }: Props) {
                     )}
                   </td>
                   <td className="max-w-[220px] px-4 py-3 text-slate-500">
-                    <ReceiptButton url={proofUrls.get(r.id)} code={r.ref} />
+                    <ReceiptButton url={proofUrls.get(r.id)} code={r.ref} method={r.payMethod} />
                     {review && <span className="block">{review}</span>}
                     {!review && !proofUrls.has(r.id) && "—"}
                   </td>

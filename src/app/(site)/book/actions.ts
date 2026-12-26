@@ -8,6 +8,7 @@ import { bookingError, type BookingErrorInfo } from "@/lib/booking-errors";
 import { addDays, manilaDay } from "@/lib/booking-time";
 import { ensureDeviceToken, readDeviceToken } from "@/lib/device-token";
 import { getPublicSettings } from "@/lib/settings";
+import { PAY_METHODS, type PayMethod } from "@/lib/pay-qr";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { emailSchema, fullNameSchema, phMobileSchema } from "@/lib/validation";
@@ -144,14 +145,15 @@ export async function startProofUpload(bookingId: string): Promise<StartUploadRe
 export type SubmitProofResult = { ok: true } | { ok: false; error: BookingErrorInfo };
 
 /** Step 2: the file is in storage; record it (booking → pending_review). */
-export async function submitProof(bookingId: string, path: string): Promise<SubmitProofResult> {
-  if (!idSchema.safeParse(bookingId).success) return { ok: false, error: bookingError("not_found") };
+export async function submitProof(bookingId: string, path: string, method: PayMethod): Promise<SubmitProofResult> {
+  if (!idSchema.safeParse(bookingId).success || !PAY_METHODS.includes(method)) return { ok: false, error: bookingError("not_found") };
 
   const supabase = await createClient();
   const { error } = await supabase.rpc("submit_payment_proof", {
     p_booking_id: bookingId,
     p_path: path,
     p_guest_token: (await readDeviceToken()) ?? undefined,
+    p_method: method,
   });
   if (error) return { ok: false, error: bookingError(error.message) };
   return { ok: true };

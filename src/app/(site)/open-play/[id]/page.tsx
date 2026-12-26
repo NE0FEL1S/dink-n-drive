@@ -9,7 +9,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { getProfile, isProfileComplete } from "@/lib/auth";
 import { dayLabel, nowMs, rangeLabel } from "@/lib/booking-time";
 import { initials, peso } from "@/lib/format";
-import { gcashQr, type GcashQr } from "@/lib/gcash";
+import { payQrs, type PayQrs } from "@/lib/pay-qr";
 import { LEVEL_LABELS } from "@/lib/open-play";
 import { fetchOpenPlay, fetchOpenPlayPlayers, type PublicSession } from "@/lib/open-play-feed";
 import { openPlayShare } from "@/lib/open-play-public";
@@ -75,7 +75,7 @@ async function SessionData({ params }: { params: Params }) {
         tagline={`${rangeLabel(session.startHour, session.endHour)} · ${LEVEL_LABELS[session.level]}`}
         highlights={
           <Highlights>
-            <Highlight icon={Wallet} title={`${peso(session.fee)} per player`} hint="Pay by GCash to hold your spot" />
+            <Highlight icon={Wallet} title={`${peso(session.fee)} per player`} hint="Pay by GCash or GoTyme" />
             <Highlight icon={Trophy} title={LEVEL_LABELS[session.level]} hint="Skill level for this session" />
             <Highlight icon={Share2} title="Bring a friend" hint="Share this page with them" />
           </Highlights>
@@ -95,7 +95,7 @@ async function SessionData({ params }: { params: Params }) {
           <div className="grid min-w-0 gap-0.5">
             <p className="text-[22px] leading-7 font-bold text-navy-900 tabular-nums">{rangeLabel(session.startHour, session.endHour)}</p>
             <p className="text-[15px] text-navy-700 tabular-nums">
-              <b className="font-bold text-navy-900">{peso(session.fee)}</b> per player · pay by GCash
+              <b className="font-bold text-navy-900">{peso(session.fee)}</b> per player · pay by GCash or GoTyme
             </p>
           </div>
           <LevelChip level={session.level} />
@@ -106,7 +106,7 @@ async function SessionData({ params }: { params: Params }) {
             {session.note}
           </p>
         )}
-        <JoinArea session={session} viewer={viewer} now={now} pay={{ qr: gcashQr(settings.gcash_qr_path), holdMinutes: settings.hold_minutes }} />
+        <JoinArea session={session} viewer={viewer} now={now} pay={{ qrs: payQrs(settings), holdMinutes: settings.hold_minutes }} />
         <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
           <Link href="/open-play" className="-ml-3 inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-glacier-700 hover:bg-glacier-50">
             <ArrowLeft className="size-4" aria-hidden="true" /> All sessions
@@ -156,7 +156,7 @@ function JoinArea({
   session: PublicSession;
   viewer: "guest" | "incomplete" | "member";
   now: number;
-  pay: { qr: GcashQr | null; holdMinutes: number };
+  pay: { qrs: PayQrs; holdMinutes: number };
 }) {
   const back = encodeURIComponent(`/open-play/${s.id}`);
   const summary = `${dayLabel(s.day)} · ${rangeLabel(s.startHour, s.endHour)} · ${LEVEL_LABELS[s.level]}`;
@@ -193,7 +193,7 @@ function JoinArea({
     return (
       <p className={`${box} bg-info-bg text-info`}>
         <Hourglass className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-        <span>Your GCash screenshot is with the owner. You&apos;ll be on the list once it&apos;s confirmed.</span>
+        <span>Your payment screenshot is with the owner. You&apos;ll be on the list once it&apos;s confirmed.</span>
       </p>
     );
   }
@@ -203,7 +203,7 @@ function JoinArea({
         <p className={`${box} bg-warning-bg text-warning`}>
           <Clock3 className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
           <span>
-            Your spot is held until <b className="font-bold">{manilaClock(s.mine.holdExpiresAt)}</b>. Pay by GCash and send the screenshot to keep it.
+            Your spot is held until <b className="font-bold">{manilaClock(s.mine.holdExpiresAt)}</b>. Pay by GCash or GoTyme and send the screenshot to keep it.
           </span>
         </p>
         <PayNowButton spot={{ id: s.mine.id, fee: s.fee, holdExpiresAt: s.mine.holdExpiresAt, serverNow: now }} summary={summary} {...pay} />
@@ -249,7 +249,7 @@ function JoinArea({
   return (
     <div className="grid gap-2">
       <JoinButton openPlayId={s.id} fee={s.fee} summary={summary} {...pay} />
-      <p className="text-center text-sm text-slate-500">Pay by GCash right after; your spot is held for {pay.holdMinutes} minutes.</p>
+      <p className="text-center text-sm text-slate-500">Pay by GCash or GoTyme right after; your spot is held for {pay.holdMinutes} minutes.</p>
     </div>
   );
 }

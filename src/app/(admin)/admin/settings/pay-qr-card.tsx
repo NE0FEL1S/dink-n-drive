@@ -6,6 +6,7 @@ import { Button, Spinner } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { FormMessage } from "@/components/ui/field";
 import { Toast } from "@/components/ui/toast";
+import { PAY_LABELS, type PayMethod } from "@/lib/pay-qr";
 import { createClient } from "@/lib/supabase/client";
 import { saveNewQr, startQrUpload } from "./actions";
 
@@ -14,11 +15,13 @@ type Phase = "idle" | "compressing" | "uploading" | "saving";
 const ACCEPTED = ["image/jpeg", "image/png", "image/webp"];
 
 /**
- * Replace the GCash QR customers scan when they pay (SPEC §4 Settings). The image is
+ * Replace the GCash or GoTyme QR customers scan when they pay (SPEC §4 Settings). The image is
  * compressed in the browser, uploaded through a one-time signed URL into site-assets, then
  * the setting points at it and the old file is deleted.
  */
-export function GcashQrCard({ current }: { current: string | null }) {
+export function PayQrCard({ method, current }: { method: PayMethod; current: string | null }) {
+  const app = PAY_LABELS[method];
+  const inputId = `qr-file-${method}`;
   const [picked, setPicked] = useState<{ file: File; url: string } | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState<string | null>(null);
@@ -50,7 +53,7 @@ export function GcashQrCard({ current }: { current: string | null }) {
       }
 
       setPhase("uploading");
-      const start = await startQrUpload(upload.type);
+      const start = await startQrUpload(method, upload.type);
       if (!start.ok) throw new Error(start.error);
       const { error: uploadError } = await createClient()
         .storage.from("site-assets")
@@ -58,7 +61,7 @@ export function GcashQrCard({ current }: { current: string | null }) {
       if (uploadError) throw new Error("The upload didn't finish. Please try again.");
 
       setPhase("saving");
-      const r = await saveNewQr(start.path);
+      const r = await saveNewQr(method, start.path);
       if (!r.ok) throw new Error(r.error);
       setFile(null);
       setSaved(Date.now());
@@ -72,17 +75,23 @@ export function GcashQrCard({ current }: { current: string | null }) {
   const busy = phase !== "idle";
 
   return (
-    <Card className="grid gap-4">
+    <Card role="group" aria-label={`${app} QR`} className="grid gap-4">
       {saved > 0 && (
         <Toast key={saved} tone="success" onDismiss={dismiss}>
-          New GCash QR saved. Customers see it when they pay.
+          New {app} QR saved. Customers see it when they pay.
         </Toast>
       )}
       <div className="grid gap-1">
-        <h2 className="text-[20px] leading-7 font-bold text-navy-900">GCash QR</h2>
+        <h2 className="text-[20px] leading-7 font-bold text-navy-900">{app} QR</h2>
         <p className="text-sm text-slate-500">
-          Customers scan this to pay. In GCash, open <b className="font-semibold text-navy-700">Receive → QR</b> and save the
-          image, then upload it here.
+          Customers scan this to pay.{" "}
+          {method === "gcash" ? (
+            <>
+              In GCash, open <b className="font-semibold text-navy-700">Receive → QR</b> and save the image, then upload it here.
+            </>
+          ) : (
+            <>In GoTyme, save your account&apos;s QR image, then upload it here.</>
+          )}
         </p>
       </div>
 
@@ -91,11 +100,11 @@ export function GcashQrCard({ current }: { current: string | null }) {
           <figcaption className="text-sm font-semibold text-navy-900">Now</figcaption>
           {current ? (
             // eslint-disable-next-line @next/next/no-img-element -- public image in Supabase Storage
-            <img src={current} alt="Current GCash QR" className="w-full max-w-[240px] rounded-[var(--radius-control)] border border-line bg-white" />
+            <img src={current} alt={`Current ${app} QR`} className="w-full max-w-[240px] rounded-[var(--radius-control)] border border-line bg-white" />
           ) : (
             <div className="grid h-40 max-w-[240px] place-items-center rounded-[var(--radius-control)] border border-dashed border-line bg-ice-50 p-4 text-center">
               <QrCode className="size-6 text-slate-500" aria-hidden="true" />
-              <p className="text-sm text-slate-500">No QR yet. Customers can&apos;t pay until you add one.</p>
+              <p className="text-sm text-slate-500">No QR yet. Customers can&apos;t choose {app} until you add one.</p>
             </div>
           )}
         </figure>
@@ -105,14 +114,14 @@ export function GcashQrCard({ current }: { current: string | null }) {
           {preview ? (
             <figure className="grid gap-2">
               {/* eslint-disable-next-line @next/next/no-img-element -- local preview of the chosen file (blob: URL) */}
-              <img src={preview} alt="New GCash QR" className="w-full max-w-[240px] rounded-[var(--radius-control)] border border-line bg-white" />
-              <label htmlFor="qr-file" className="w-fit cursor-pointer text-sm font-semibold text-glacier-700 hover:underline">
+              <img src={preview} alt={`New ${app} QR`} className="w-full max-w-[240px] rounded-[var(--radius-control)] border border-line bg-white" />
+              <label htmlFor={inputId} className="w-fit cursor-pointer text-sm font-semibold text-glacier-700 hover:underline">
                 Choose a different image
               </label>
             </figure>
           ) : (
             <label
-              htmlFor="qr-file"
+              htmlFor={inputId}
               className="grid min-h-40 max-w-[240px] cursor-pointer place-items-center gap-1 rounded-[var(--radius-control)] border-2 border-dashed border-line bg-ice-50 p-4 text-center hover:border-orange-500/50 active:bg-ice-100"
             >
               <ImageUp className="size-6 text-orange-500" aria-hidden="true" />
@@ -121,7 +130,7 @@ export function GcashQrCard({ current }: { current: string | null }) {
             </label>
           )}
           <input
-            id="qr-file"
+            id={inputId}
             type="file"
             accept={ACCEPTED.join(",")}
             className="sr-only"

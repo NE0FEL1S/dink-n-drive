@@ -60,13 +60,42 @@ test.describe("checkout", () => {
 
     const { data: b } = await admin()
       .from("bookings")
-      .select("ref_code, status, hours, total, payment_proof_path, guest_token_hash, user_id")
+      .select("ref_code, status, hours, total, payment_method, payment_proof_path, guest_token_hash, user_id")
       .eq("contact_email", email)
       .single();
-    expect(b).toMatchObject({ ref_code: ref, status: "pending_review", hours: 2, total: 2 * rate, user_id: null });
+    expect(b).toMatchObject({ ref_code: ref, status: "pending_review", hours: 2, total: 2 * rate, user_id: null, payment_method: "gcash" });
     expect(b!.guest_token_hash).toMatch(/^[0-9a-f]{64}$/);
     const file = await admin().storage.from("payment-proofs").download(b!.payment_proof_path!);
     expect(file.error).toBeNull();
+  });
+
+  test("a customer can choose GoTyme, and the receipt remembers it", async ({ page }, info) => {
+    const { data: s } = await admin().from("settings").select("gcash_qr_path, gotyme_qr_path").single();
+    test.skip(!s?.gcash_qr_path || !s?.gotyme_qr_path, "needs both QR images in Settings");
+    const rate = await hourlyRate();
+    const day = await freeTestDay(info.project.name, "checkout-gotyme");
+    const email = testEmail(`gotyme-${info.project.name}`);
+
+    await pickHours(page, day, /^10:00\sAM to 11:00\sAM/);
+    await field(page, "Full name").fill("E2E Checkout GoTyme");
+    await field(page, "Email").fill(email);
+    await field(page, "Mobile number").fill(testPhone());
+    await button(page, `Book and pay ${peso(rate)}`).click();
+
+    // GCash first; choosing GoTyme swaps the QR, the steps and the receipt title
+    const qr = (app: string) => page.getByRole("img", { name: new RegExp(`^${app} QR code`) }).filter({ visible: true });
+    await expect(qr("GCash")).toBeVisible();
+    await page.getByText("GoTyme", { exact: true }).filter({ visible: true }).click();
+    await expect(page.getByRole("radio", { name: "GoTyme" })).toBeChecked();
+    await expect(qr("GoTyme")).toBeVisible();
+    await expect(qr("GCash")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Upload your GoTyme receipt" })).toBeVisible();
+
+    await page.locator("[data-proof-file]").filter({ visible: true }).setInputFiles({ name: "receipt.png", mimeType: "image/png", buffer: RECEIPT_PNG });
+    await button(page, "Send payment proof").click();
+    await expect(page.getByText("Payment sent for review").filter({ visible: true })).toBeVisible({ timeout: 30_000 });
+    const { data: b } = await admin().from("bookings").select("status, payment_method").eq("contact_email", email).single();
+    expect(b).toEqual({ status: "pending_review", payment_method: "gotyme" });
   });
 
   test("a phone number with 2 unpaid bookings can't book a third", async ({ page }, info) => {

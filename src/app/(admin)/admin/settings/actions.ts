@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { refresh, updateTag } from "next/cache";
 import { z } from "zod";
 import { requireOwner } from "@/lib/auth";
+import { PAY_METHODS, type PayMethod } from "@/lib/pay-qr";
 import { SETTINGS_TAG } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 
@@ -82,20 +83,21 @@ export async function saveSettings(_prev: SettingsState, formData: FormData): Pr
 }
 
 /* ---------------------------------------------------------------------------------------------- */
-/* GCash QR                                                                                        */
+/* payment QRs (GCash, GoTyme)                                                                     */
 /* ---------------------------------------------------------------------------------------------- */
 
-const QR_PATH = /^gcash\/qr-[0-9a-f]{12}\.(jpg|png|webp)$/;
+const QR_NAME = /^qr-[0-9a-f]{12}\.(jpg|png|webp)$/;
 const QR_EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as const;
 
 export type QrUpload = { ok: true; path: string; token: string } | { ok: false; error: string };
 
 /** Step 1: a one-time signed upload URL for a new QR image in the public site-assets bucket. */
-export async function startQrUpload(contentType: string): Promise<QrUpload> {
+export async function startQrUpload(method: PayMethod, contentType: string): Promise<QrUpload> {
   await requireOwner();
   const ext = QR_EXT[contentType as keyof typeof QR_EXT];
+  if (!PAY_METHODS.includes(method)) return { ok: false, error: "That upload didn't work. Please try again." };
   if (!ext) return { ok: false, error: "Use a JPG, PNG or WebP image." };
-  const path = `gcash/qr-${randomBytes(6).toString("hex")}.${ext}`;
+  const path = `${method}/qr-${randomBytes(6).toString("hex")}.${ext}`;
   const supabase = await createClient();
   const { data, error } = await supabase.storage.from("site-assets").createSignedUploadUrl(path);
   if (error || !data) {
@@ -108,17 +110,17 @@ export async function startQrUpload(contentType: string): Promise<QrUpload> {
 export type QrResult = { ok: true } | { ok: false; error: string };
 
 /** Step 2: the image is uploaded; point the setting at it and delete QR files older than the one it replaces. */
-export async function saveNewQr(path: string): Promise<QrResult> {
+export async function saveNewQr(method: PayMethod, path: string): Promise<QrResult> {
   await requireOwner();
-  if (!QR_PATH.test(path)) return { ok: false, error: "That upload didn't work. Please try again." };
+  const name = path.split("/")[1] ?? "";
+  if (!PAY_METHODS.includes(method) || path !== `${method}/${name}` || !QR_NAME.test(name)) return { ok: false, error: "That upload didn't work. Please try again." };
 
   const supabase = await createClient();
-  const name = path.slice("gcash/".length);
-  const { data: found } = await supabase.storage.from("site-assets").list("gcash", { search: name, limit: 1 });
+  const { data: found } = await supabase.storage.from("site-assets").list(method, { search: name, limit: 1 });
   if (!found?.some((f) => f.name === name)) return { ok: false, error: "The upload didn't finish. Please try again." };
 
-  const { data: before } = await supabase.from("settings").select("gcash_qr_path").single();
-  const { error } = await supabase.from("settings").update({ gcash_qr_path: path }).eq("id", true);
+  const { data: before } = await supabase.from("settings").select("gcash_qr_path, gotyme_qr_path").single();
+  const { error } = await supabase.from("settings").update(method === "gcash" ? { gcash_qr_path: path } : { gotyme_qr_path: path }).eq("id", true);
   if (error) {
     console.error("[admin] set QR failed:", error.code, error.message);
     return { ok: false, error: "We couldn't save the new QR. Please try again." };
@@ -126,9 +128,9 @@ export async function saveNewQr(path: string): Promise<QrResult> {
 
   // Keep the QR being replaced: other deployments on the same database (staging, production,
   // a laptop) may still show it from their cached settings for up to an hour. Older ones go.
-  const keep = new Set([name, before?.gcash_qr_path?.slice("gcash/".length)]);
-  const { data: files } = await supabase.storage.from("site-assets").list("gcash", { limit: 100 });
-  const stale = (files ?? []).filter((f) => /^qr-[0-9a-f]+\.(jpg|png|webp)$/.test(f.name) && !keep.has(f.name)).map((f) => `gcash/${f.name}`);
+  const keep = new Set([name, before?.[`${method}_qr_path`]?.split("/")[1]]);
+  const { data: files } = await supabase.storage.from("site-assets").list(method, { limit: 100 });
+  const stale = (files ?? []).filter((f) => /^qr-[0-9a-f]+\.(jpg|png|webp)$/.test(f.name) && !keep.has(f.name)).map((f) => `${method}/${f.name}`);
   if (stale.length) {
     const { error: removeError } = await supabase.storage.from("site-assets").remove(stale);
     if (removeError) console.error("[admin] old QR files not deleted:", stale.join(", "), removeError.message);

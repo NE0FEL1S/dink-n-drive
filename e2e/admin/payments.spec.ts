@@ -45,9 +45,10 @@ test.describe("admin payments", () => {
   test("owner rejects with a quick reason; the hours reopen", async ({ page }, info) => {
     const owner = await createTestOwner(`pay-reject-${info.project.name}`);
     const day = await freeAdminDay(info.project.name, "pay-reject");
-    const b = await pendingReviewBooking(day, 13, "pay-reject");
+    const b = await pendingReviewBooking(day, 13, "pay-reject", { method: "gotyme" });
 
     await signIn(page, owner, "/admin/payments");
+    await expect(card(page, b.ref)).toContainText("GoTyme"); // where the owner looks for the money
     await card(page, b.ref).getByRole("button", { name: "Reject" }).click();
     await expect(heading(page, `Reject ${b.ref}?`)).toBeVisible();
 
@@ -55,7 +56,7 @@ test.describe("admin payments", () => {
     await expect(sheet(page).getByText("Write a short reason")).toBeVisible();
 
     await sheet(page).getByRole("button", { name: "Not received" }).click();
-    await expect(sheet(page).getByLabel("Reason for the customer")).toHaveValue("We didn't receive this payment in GCash.");
+    await expect(sheet(page).getByLabel("Reason for the customer")).toHaveValue("We didn't receive this payment in GoTyme.");
     await button(page, "Reject payment").click();
 
     await expect(sheet(page)).toHaveCount(0);
@@ -64,7 +65,7 @@ test.describe("admin payments", () => {
 
     const row = await bookingRow(b.id);
     expect(row.status).toBe("rejected");
-    expect(row.reject_reason).toBe("We didn't receive this payment in GCash.");
+    expect(row.reject_reason).toBe("We didn't receive this payment in GoTyme.");
     const { data: taken } = await admin().rpc("get_availability", { p_day: day });
     expect(taken?.some((r) => Date.parse(r.start_at) === slotStartMs(day, 13))).toBe(false);
   });

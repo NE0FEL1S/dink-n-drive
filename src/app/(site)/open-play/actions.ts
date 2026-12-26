@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { nowMs } from "@/lib/booking-time";
+import { PAY_METHODS, type PayMethod } from "@/lib/pay-qr";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -89,10 +90,10 @@ export async function startRegistrationUpload(registrationId: string): Promise<U
 }
 
 /** Records the uploaded receipt (→ waiting for the owner's review). */
-export async function submitRegistrationProof(registrationId: string, path: string): Promise<{ ok: true } | { ok: false; message: string }> {
-  if (!idSchema.safeParse(registrationId).success) return { ok: false, message: messageFor("not_found") };
+export async function submitRegistrationProof(registrationId: string, path: string, method: PayMethod): Promise<{ ok: true } | { ok: false; message: string }> {
+  if (!idSchema.safeParse(registrationId).success || !PAY_METHODS.includes(method)) return { ok: false, message: messageFor("not_found") };
   const supabase = await createClient();
-  const { error } = await supabase.rpc("submit_registration_proof", { p_registration_id: registrationId, p_path: path });
+  const { error } = await supabase.rpc("submit_registration_proof", { p_registration_id: registrationId, p_path: path, p_method: method });
   if (error) return { ok: false, message: rpcMessage("submit_registration_proof", error) };
   return { ok: true };
 }

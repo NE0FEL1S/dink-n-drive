@@ -145,14 +145,14 @@ export async function freeAdminDay(project: string, label: string): Promise<stri
  * A tagged guest booking whose GCash receipt was "sent" (what submit_payment_proof does):
  * pending_review, with a receipt in payment-proofs. Cleanup removes the booking and the file.
  */
-export async function pendingReviewBooking(day: string, hour: number, label: string, { hours = 1, paddles = false } = {}) {
+export async function pendingReviewBooking(day: string, hour: number, label: string, { hours = 1, paddles = false, method = "gcash" } = {}) {
   const b = await insertTestBooking({ day, hour, label, hours, paddles, status: "pending_review" });
   const path = `${b.id}/receipt.png`;
   const upload = await admin().storage.from("payment-proofs").upload(path, RECEIPT_PNG, { contentType: "image/png" });
   if (upload.error) throw new Error(`upload receipt: ${upload.error.message}`);
   const { error } = await admin()
     .from("bookings")
-    .update({ payment_proof_path: path, payment_submitted_at: new Date().toISOString() })
+    .update({ payment_method: method, payment_proof_path: path, payment_submitted_at: new Date().toISOString() })
     .eq("id", b.id);
   if (error) throw new Error(`receipt path: ${error.message}`);
   return b;

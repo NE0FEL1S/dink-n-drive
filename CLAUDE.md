@@ -30,7 +30,7 @@ Booking site for a single pickleball court in Cebu, Philippines, with a communit
 - Bookings are **whole consecutive hours on the hour** (8–9, 8–11; never 9:15). Minimum 1 hour, **no maximum**, cannot pass closing.
 - ₱250 per hour. Paddle rental: flat ₱50 per booking that rents paddles, every booking (extensions are new bookings and pay it again).
 - Bookable up to 30 days ahead; max 2 unpaid bookings at once **per phone number**.
-- Payment: GCash QR shown on site → customer uploads screenshot → owner approves/rejects. Unpaid bookings expire after 15 minutes.
+- Payment: customer picks GCash or GoTyme → that QR is shown on site → customer uploads screenshot → owner approves/rejects. Unpaid bookings expire after 15 minutes.
 - Unpaid bookings cancel free and instantly any time. Paid bookings: the customer sends a **cancellation request** (with GCash name + number) up to 3 hours before start; the owner approves or declines. Approved → ₱100 fee (saved on the booking at creation) kept, rest refunded manually via GCash; the fee counts as earnings once the refund is marked completed.
 - Owner can block hours (stored as `bookings` rows with `kind = 'block'`) and cancel any booking any time with a full refund.
 - **Guests can book without an account** (name, email, PH mobile in the booking popup; device-token cookie links the booking to that browser for My Bookings). Signed-in users get details prefilled. Login is required to post, comment, react, give feedback. Browsing is public.

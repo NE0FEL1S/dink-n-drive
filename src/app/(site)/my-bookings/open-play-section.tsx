@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CheckCircle2, ChevronRight, Clock3, ExternalLink, Hourglass, Info, XCircle } from "lucide-react";
 import { dayLabel, rangeLabel } from "@/lib/booking-time";
 import { peso } from "@/lib/format";
-import type { GcashQr } from "@/lib/gcash";
+import type { PayQrs } from "@/lib/pay-qr";
 import { LEVEL_LABELS, sessionTime } from "@/lib/open-play";
 import { createClient } from "@/lib/supabase/server";
 import { CancelSpotButton, PayNowButton } from "../open-play/join-sheet";
@@ -29,7 +29,7 @@ type Row = {
  * My bookings → Open play (SPEC §13): the signed-in player's sign-ups, upcoming first, with
  * Pay now / Give up my spot for a held spot and the refund of a session the owner cancelled.
  */
-export async function OpenPlaySection({ now, qr, holdMinutes }: { now: number; qr: GcashQr | null; holdMinutes: number }) {
+export async function OpenPlaySection({ now, qrs, holdMinutes }: { now: number; qrs: PayQrs; holdMinutes: number }) {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("my_open_play_registrations");
   if (error) {
@@ -72,7 +72,7 @@ export async function OpenPlaySection({ now, qr, holdMinutes }: { now: number; q
       <ul className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 lg:grid-cols-2 lg:gap-4">
         {[...upcoming, ...earlier].map((r) => (
           <li key={r.id}>
-            <RegistrationCard row={r} now={now} qr={qr} holdMinutes={holdMinutes} proofUrl={proofUrls.get(r.id) ?? null} />
+            <RegistrationCard row={r} now={now} qrs={qrs} holdMinutes={holdMinutes} proofUrl={proofUrls.get(r.id) ?? null} />
           </li>
         ))}
       </ul>
@@ -85,7 +85,7 @@ function manilaClock(iso: string): string {
   return new Date(iso).toLocaleTimeString("en-PH", { timeZone: "Asia/Manila", hour: "numeric", minute: "2-digit" });
 }
 
-function RegistrationCard({ row: r, now, qr, holdMinutes, proofUrl }: { row: Row; now: number; qr: GcashQr | null; holdMinutes: number; proofUrl: string | null }) {
+function RegistrationCard({ row: r, now, qrs, holdMinutes, proofUrl }: { row: Row; now: number; qrs: PayQrs; holdMinutes: number; proofUrl: string | null }) {
   const t = sessionTime(r.start_at, r.hours);
   const summary = `${dayLabel(t.day)} · ${rangeLabel(t.startHour, t.endHour)} · ${LEVEL_LABELS[r.level]}`;
   const box = "flex items-start gap-3 rounded-[12px] px-4 py-3 text-[15px] leading-6";
@@ -134,13 +134,13 @@ function RegistrationCard({ row: r, now, qr, holdMinutes, proofUrl }: { row: Row
           <p className={`${box} bg-warning-bg text-warning`}>
             <Clock3 className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
             <span>
-              Your spot is held until <b className="font-bold">{manilaClock(r.hold_expires_at!)}</b>. Pay by GCash and send the screenshot to keep it.
+              Your spot is held until <b className="font-bold">{manilaClock(r.hold_expires_at!)}</b>. Pay by GCash or GoTyme and send the screenshot to keep it.
             </span>
           </p>
           <PayNowButton
             spot={{ id: r.id, ref: r.ref_code, fee: r.fee, holdExpiresAt: r.hold_expires_at!, serverNow: now }}
             summary={summary}
-            qr={qr}
+            qrs={qrs}
             holdMinutes={holdMinutes}
           />
           <CancelSpotButton registrationId={r.id} />

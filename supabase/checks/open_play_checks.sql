@@ -178,7 +178,10 @@ begin
   perform pg_temp.chk('someone else''s folder → invalid_path', r = 'invalid_path', r);
   r := pg_temp.try(format('select public.submit_registration_proof(%L, %L)', ga, ga::text || '/missing.webp'));
   perform pg_temp.chk('file not uploaded → proof_missing', r = 'proof_missing', r);
-  perform public.submit_registration_proof(ga, ga::text || '/r.webp');
+  r := pg_temp.try(format('select public.submit_registration_proof(%L, %L, %L)', ga, ga::text || '/r.webp', 'cash'));
+  perform pg_temp.chk('unknown way to pay → invalid_method', r = 'invalid_method', r);
+  perform public.submit_registration_proof(ga, ga::text || '/r.webp', 'gotyme');
+  perform pg_temp.chk('registration remembers it was paid by GoTyme', (select payment_method from public.open_play_registrations where id = ga) = 'gotyme', null);
   perform pg_temp.chk('receipt sent → pending_review', (select status from public.open_play_registrations where id = ga) = 'pending_review', null);
   select count(*) into cnt from storage.objects where bucket_id = 'payment-proofs' and name = ga::text || '/r.webp';
   perform pg_temp.chk('Ana can read her own receipt', cnt = 1, cnt::text);

@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useCloseGuard } from "@/components/close-guard";
 import { Button, buttonClass, Spinner } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/field";
-import type { GcashQr } from "@/lib/gcash";
+import { PAY_LABELS, PAY_METHODS, type PayMethod, type PayQrs } from "@/lib/pay-qr";
 import { peso } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 
@@ -22,7 +22,8 @@ type Props = {
   holdExpiresAt: string;
   /** server clock − client clock, so the countdown matches the database */
   skewMs: number;
-  qr: GcashQr | null;
+  /** The court's QR for each way to pay; one without a QR isn't offered. */
+  qrs: PayQrs;
   /** Asked before closing while the hold runs. */
   closeGuard: string;
   expiredText: string;
@@ -32,17 +33,21 @@ type Props = {
   /** Checks the caller may upload and returns a one-time signed upload slot in payment-proofs. */
   startUpload: () => Promise<UploadSlot>;
   /** Records the uploaded screenshot (→ waiting for review). */
-  submit: (path: string) => Promise<Saved>;
+  submit: (path: string, method: PayMethod) => Promise<Saved>;
   footnote: string;
 };
 
 /**
- * GCash payment step (SPEC §5, §13): countdown, the amount, the court's QR with "Save QR to
- * Photos", and the receipt upload (compressed in the browser, sent to a signed URL, then
+ * Payment step (SPEC §5, §13): countdown, the amount, GCash or GoTyme, the court's QR with "Save
+ * QR to Photos", and the receipt upload (compressed in the browser, sent to a signed URL, then
  * recorded). Used by booking checkout, My bookings and Open play.
  */
-export function GcashPayStep(props: Props) {
-  const { qr, amount } = props;
+export function QrPayStep(props: Props) {
+  const { qrs, amount } = props;
+  const offered = PAY_METHODS.filter((m) => qrs[m]);
+  const [method, setMethod] = useState<PayMethod>(offered[0] ?? "gcash");
+  const qr = qrs[method];
+  const app = PAY_LABELS[method];
   const id = useId();
   const deadline = Date.parse(props.holdExpiresAt);
   const [left, setLeft] = useState(() => Math.max(0, deadline - (Date.now() + props.skewMs)));
@@ -87,7 +92,7 @@ export function GcashPayStep(props: Props) {
       if (upErr) throw new Error("The upload didn't go through. Check your connection and try again.");
 
       setPhase("saving");
-      const saved = await props.submit(slot.path);
+      const saved = await props.submit(slot.path, method);
       if (!saved.ok) throw new Error(saved.message);
       props.onDone();
     } catch (e) {
@@ -127,15 +132,38 @@ export function GcashPayStep(props: Props) {
       <div className="text-center">
         <p className="text-sm font-semibold text-slate-500">Send exactly</p>
         <p className="tabular font-display text-[40px] leading-[44px] font-semibold text-navy-900">{peso(amount)}</p>
-        <p className="text-sm text-slate-500">via GCash</p>
+        <p className="text-sm text-slate-500">via {app}</p>
       </div>
+
+      {offered.length > 1 && (
+        <fieldset disabled={busy}>
+          <legend className="mb-2 text-sm font-semibold text-navy-900">Pay with</legend>
+          <div className="grid grid-cols-2 gap-1 rounded-[14px] bg-ice-100 p-1">
+            {offered.map((m) => (
+              <label
+                key={m}
+                className={
+                  "flex min-h-12 cursor-pointer touch-manipulation items-center justify-center gap-2 rounded-[10px] px-3 text-[15px] font-bold transition-colors duration-150 " +
+                  "has-focus-visible:ring-2 has-focus-visible:ring-orange-500 " +
+                  (m === method ? "bg-white text-navy-900 shadow-[var(--shadow-soft)]" : "text-slate-500 hover:text-navy-900")
+                }
+              >
+                <input type="radio" name={`${id}-method`} value={m} checked={m === method} onChange={() => setMethod(m)} className="sr-only" />
+                <span className={"size-2.5 rounded-full " + (m === "gcash" ? "bg-[#005CE5]" : "bg-[#00D5DC]")} aria-hidden="true" />
+                {PAY_LABELS[m]}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
 
       <div className="rounded-[var(--radius-card)] border border-line bg-white p-3">
         {qr ? (
           <>
             <Image
+              key={method}
               src={qr.url}
-              alt="GCash QR code for paying Flick n' Dink"
+              alt={`${app} QR code for paying Flick n' Dink`}
               width={1056}
               height={1701}
               unoptimized
@@ -147,11 +175,19 @@ export function GcashPayStep(props: Props) {
             </a>
           </>
         ) : (
-          <p className="px-2 py-6 text-center text-[15px] text-slate-500">The GCash QR isn&apos;t set up yet. Please message the court owner to pay.</p>
+          <p className="px-2 py-6 text-center text-[15px] text-slate-500">The payment QR isn&apos;t set up yet. Please message the court owner to pay.</p>
         )}
         <ol className="mt-3 grid gap-1.5 text-[15px] text-navy-700">
           <li>
-            <b className="text-orange-600">1</b> Open GCash → <b>Scan QR</b> → <b>Upload QR</b>, and pick the saved QR.
+            <b className="text-orange-600">1</b> {method === "gcash" ? (
+              <>
+                Open GCash → <b>Scan QR</b> → <b>Upload QR</b>, and pick the saved QR.
+              </>
+            ) : (
+              <>
+                Open GoTyme, choose to <b>pay by QR</b>, and pick the saved QR from your photos.
+              </>
+            )}
           </li>
           <li>
             <b className="text-orange-600">2</b> Pay <b className="tabular">{peso(amount)}</b> and screenshot the receipt.
@@ -160,12 +196,12 @@ export function GcashPayStep(props: Props) {
             <b className="text-orange-600">3</b> Upload the screenshot below.
           </li>
         </ol>
-        <p className="mt-2 text-sm text-slate-500">On iPhone you can also long-press the QR and tap “Save to Photos”.</p>
+        <p className="mt-2 text-sm text-slate-500">On iPhone you can also long-press the QR and tap “Save to Photos”. Paying from a different bank or e-wallet may add a transfer fee.</p>
       </div>
 
       <section aria-labelledby={`${id}-proof`} className="grid gap-3">
         <h3 id={`${id}-proof`} className="text-[17px] font-semibold text-navy-900">
-          Upload your GCash receipt
+          Upload your {app} receipt
         </h3>
         {error && <FormMessage tone="error">{error}</FormMessage>}
         <input
@@ -181,7 +217,7 @@ export function GcashPayStep(props: Props) {
         {preview ? (
           <div className="flex items-center gap-3 rounded-[var(--radius-control)] border border-line p-3">
             {/* eslint-disable-next-line @next/next/no-img-element -- local preview of the chosen file (blob: URL) */}
-            <img src={preview} alt="Your GCash receipt" className="h-20 w-16 rounded-lg object-cover" />
+            <img src={preview} alt={`Your ${app} receipt`} className="h-20 w-16 rounded-lg object-cover" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-[15px] font-semibold text-navy-900">{file?.name ?? "Screenshot"}</p>
               <button

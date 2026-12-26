@@ -11,7 +11,7 @@ import { PageTransition } from "@/components/motion";
 
 export const metadata: Metadata = pageMetadata({
   title: "Book the court",
-  description: "See which hours are free on Luyang's pickleball court, pick yours and pay with GCash. No account needed.",
+  description: "See which hours are free on Luyang's pickleball court, pick yours and pay with GCash or GoTyme. No account needed.",
   path: "/book",
 });
 
@@ -35,7 +35,7 @@ export default function BookPage() {
               </Suspense>
             }
           >
-            Choose a day, tap your start hour and add more. Pay by GCash, upload the receipt, then just show up and play. No account needed.
+            Choose a day, tap your start hour and add more. Pay by GCash or GoTyme, upload the receipt, then just show up and play. No account needed.
           </PageHeader>
         </div>
 
@@ -86,7 +86,7 @@ async function BookSideColumn() {
   const card = "grid gap-4 rounded-[var(--radius-card)] border border-line bg-white p-6 shadow-[var(--shadow-soft)]";
   const steps = [
     ["Pick your hours", "Tap a start hour, then tap later hours to add more."],
-    ["Pay with GCash", `Scan the QR and upload the receipt within ${s.hold_minutes} minutes.`],
+    ["Pay with GCash or GoTyme", `Scan the QR and upload the receipt within ${s.hold_minutes} minutes.`],
     ["Show up and play", "The owner checks the payment and confirms your booking."],
   ];
   const facts = [

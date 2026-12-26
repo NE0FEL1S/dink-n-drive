@@ -216,6 +216,6 @@ The database is shared by local, staging and production, so every migration is a
   ```sql
   update public.profiles set role = 'customer' where email = 'developer@example.com';
   ```
-- **Settings:** the owner checks Admin → Settings (court name, prices, opening hours, hold time, cancellation cutoff and fee, booking window) and the **GCash QR**, which must be their own account's QR.
+- **Settings:** the owner checks Admin → Settings (court name, prices, opening hours, hold time, cancellation cutoff and fee, booking window) and the **GCash QR** and **GoTyme QR**, which must be their own accounts' QRs.
 - **Custom domain (optional):** Vercel → Settings → Domains. Then put the new domain in Supabase **Site URL** and add `https://<domain>/**` to **Redirect URLs**.
 - **Forgotten passwords:** customers message the owner, who sets a new password in Admin → Customers after checking the phone number on the account (no emails in v1).
