@@ -1,7 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
-import { logoMarkupString } from "@/components/logo-mark";
 
 /**
  * The link-preview card (Facebook, Messenger, LinkedIn, X, portfolio links), 1200×630.
@@ -11,7 +10,7 @@ import { logoMarkupString } from "@/components/logo-mark";
  * goes stale when the owner changes Settings.
  */
 
-export const alt = "Dink n' Drive: book Luyang's pickleball court by the hour and pay with GCash";
+export const alt = "Flick n' Dink: book Luyang's pickleball court by the hour and pay with GCash";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -20,10 +19,10 @@ const fraunces = await readFile(join(process.cwd(), "src/assets/og/fraunces-700.
 const frauncesItalic = await readFile(join(process.cwd(), "src/assets/og/fraunces-600-italic.woff"));
 const jakarta = await readFile(join(process.cwd(), "src/assets/og/jakarta-600.woff"));
 const jakartaBold = await readFile(join(process.cwd(), "src/assets/og/jakarta-800.woff"));
+const logo = await readFile(join(process.cwd(), "src/assets/og/logo.png"));
 const court = await readFile(join(process.cwd(), "src/assets/og/court.jpg"));
 
 export default async function OpengraphImage() {
-  const logo = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="72" height="72">${logoMarkupString("og")}</svg>`;
   const chip = (text: string) => (
     <div
       style={{
@@ -71,14 +70,12 @@ export default async function OpengraphImage() {
 
         {/* left: brand and headline */}
         <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", width: 690, padding: "0 0 0 72px", gap: 26 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
             {/* eslint-disable-next-line @next/next/no-img-element -- ImageResponse needs a plain img */}
-            <img src={`data:image/svg+xml;base64,${Buffer.from(logo).toString("base64")}`} width={72} height={72} alt="" />
-            <div style={{ display: "flex", flexDirection: "column" }}>
-              <div style={{ display: "flex", fontFamily: "Fraunces", fontSize: 40, color: "#fff", letterSpacing: -0.5 }}>
-                Dink&nbsp;<span style={{ fontFamily: "FrauncesItalic", color: "#FB8C47" }}>n&apos;</span>&nbsp;Drive
-              </div>
-              <div style={{ fontSize: 16, fontWeight: 800, letterSpacing: 4, color: "rgba(255,255,255,0.8)" }}>PICKLEBALL · LUYANG, CEBU</div>
+            <img src={`data:image/png;base64,${logo.toString("base64")}`} width={218} height={180} alt="" />
+            <div style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 20, fontWeight: 800, letterSpacing: 4, color: "#fff" }}>
+              <div>PICKLEBALL</div>
+              <div style={{ color: "rgba(255,255,255,0.8)" }}>LUYANG, CEBU</div>
             </div>
           </div>
 

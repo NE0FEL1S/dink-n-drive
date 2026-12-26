@@ -52,7 +52,7 @@ export async function openPlayShare(id: string): Promise<{ title: string; descri
 
   const t = sessionTime(s.start_at, s.hours);
   const title = `Open play · ${dayLabel(t.day)}, ${rangeLabel(t.startHour, t.endHour)}`;
-  const where = "at Dink n' Drive, Luyang's pickleball court.";
+  const where = "at Flick n' Dink, Luyang's pickleball court.";
   if (s.status === "cancelled") return { title, description: `This session was cancelled. See what's coming up ${where}` };
   if (Date.parse(s.end_at) <= Date.now()) return { title, description: `This session is over. See what's coming up ${where}` };
 

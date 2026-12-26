@@ -12,7 +12,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <PageTransition>
       <AuthSplit
-        eyebrow="Dink n' Drive"
+        eyebrow="Flick n' Dink"
         title="Welcome to the court."
         tagline="Your next rally starts here."
         points={["Your bookings on every device", "Post photos and cheer on the regulars", "Join open play and meet new players"]}

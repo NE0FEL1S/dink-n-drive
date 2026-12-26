@@ -24,7 +24,7 @@ export function AuthSplit({
   return (
     <main className="mx-auto w-full max-w-md px-4 pt-8 pb-[calc(2rem+env(safe-area-inset-bottom))] min-[390px]:px-5 sm:pt-14 lg:max-w-[1080px] lg:pt-12">
       <div className="lg:grid lg:min-h-[580px] lg:grid-cols-[minmax(0,1fr)_minmax(0,480px)] lg:overflow-hidden lg:rounded-[28px] lg:bg-white lg:shadow-[0_18px_44px_rgb(4_24_48/0.18)] lg:ring-1 lg:ring-white/80">
-        <aside aria-label="About Dink n' Drive" className="relative hidden overflow-hidden lg:block">
+        <aside aria-label="About Flick n' Dink" className="relative hidden overflow-hidden lg:block">
           <Image src="/landing/court.webp" alt="" fill sizes="600px" className="object-cover" priority />
           <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(15_27_51/0.25)_0%,rgb(15_27_51/0.55)_45%,rgb(15_27_51/0.92)_100%)]" aria-hidden="true" />
           <div className="relative flex h-full flex-col justify-end gap-4 p-10 text-white">

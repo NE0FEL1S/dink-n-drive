@@ -15,7 +15,7 @@ import { PageTransition } from "@/components/motion";
 
 export const metadata: Metadata = pageMetadata({
   title: "Open play",
-  description: "Join an open-play session at Dink n' Drive in Luyang: see the level, the fee and who's going.",
+  description: "Join an open-play session at Flick n' Dink in Luyang: see the level, the fee and who's going.",
   path: "/open-play",
 });
 

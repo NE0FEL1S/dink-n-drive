@@ -18,7 +18,7 @@ import { PageTransition } from "@/components/motion";
 
 export const metadata: Metadata = pageMetadata({
   title: "Feedback",
-  description: "Ideas and reports from the players at Dink n' Drive in Luyang, and the court owner's replies.",
+  description: "Ideas and reports from the players at Flick n' Dink in Luyang, and the court owner's replies.",
   path: "/feedback",
 });
 

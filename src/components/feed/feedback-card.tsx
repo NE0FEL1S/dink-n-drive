@@ -26,7 +26,7 @@ export function FeedbackCard({
   item: FeedbackItem;
   nowMs: number;
   viewer: Viewer;
-  /** Who the reply is from ("Reply from Dink n' Drive"), from settings. */
+  /** Who the reply is from ("Reply from Flick n' Dink"), from settings. */
   courtName: string;
   eager?: boolean;
   /** The ⋯ menu (own feedback). */

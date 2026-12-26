@@ -1,4 +1,4 @@
-# Dink n' Drive
+# Flick n' Dink
 
 **A booking site for a single pickleball court in Luyang, Cebu (Philippines).** Players book the court by the hour and pay with GCash, without needing an account. They can also join open play sessions, share photos in a community feed and leave public feedback. The owner runs everything from an admin dashboard: payment checks, refunds, earnings and settings.
 
@@ -6,7 +6,7 @@ Built mobile-first, because most players book from their phones.
 
 **Live site:** https://dink-n-drive.vercel.app
 
-![Dink n' Drive landing page](docs/screenshots/desktop-landing.webp)
+![Flick n' Dink landing page](docs/screenshots/desktop-landing.webp)
 
 <table>
   <tr>

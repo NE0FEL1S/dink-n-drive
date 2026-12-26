@@ -450,7 +450,7 @@ export function mountLandingScene(root: HTMLElement, opts: SceneOptions): () => 
       const fs = (yBot - yMid) * 0.42;
       ctx.font = `800 ${fs.toFixed(1)}px ${sansFamily}`;
       ctx.textBaseline = "middle";
-      const label = "DINK N' DRIVE  ·  LUYANG  ·  ",
+      const label = "FLICK N' DINK  ·  LUYANG  ·  ",
         lw2 = ctx.measureText(label).width;
       ctx.save();
       ctx.beginPath();
