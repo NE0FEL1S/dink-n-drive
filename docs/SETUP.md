@@ -127,11 +127,11 @@ Customers can never change their own role; this SQL step is the only way to crea
 1. vercel.com → **Add New → Project** → import `dink-n-drive` from GitHub (team "PRISM TECHNOLOGY", Hobby).
 2. Add the three environment variables from `.env.local` for **Production and Preview** (mark `SUPABASE_SECRET_KEY` sensitive).
 3. Deploy. Then **Settings → Deployment Protection → Vercel Authentication: off**, so preview links (staging, PRs) open without a Vercel login. The e2e tests need this.
-4. Supabase → Authentication → URL Configuration → **Redirect URLs**: add `https://dink-n-drive.vercel.app/**` and `https://*-prism-technology.vercel.app/**`. Keep Site URL on `http://localhost:3000` until the Phase 7 launch.
+4. Supabase → Authentication → URL Configuration → **Redirect URLs**: add `https://flick-n-dink.vercel.app/**` and `https://*-prism-technology.vercel.app/**`. Keep Site URL on `http://localhost:3000` until the Phase 7 launch.
 5. **Region:** `vercel.json` runs the server code in **Singapore (`sin1`)**, next to the Supabase database (`ap-southeast-1`). Vercel's default is Washington, D.C. (`iad1`); there every database query crossed the Pacific (~0.2 s each) and admin pages took 1–4 s to show their content. Keep the two in the same region if either ever moves.
 
 URLs:
-- Production (`main`): https://dink-n-drive.vercel.app
+- Production (`main`): https://flick-n-dink.vercel.app (the old https://dink-n-drive.vercel.app still works: guests' My bookings and logins are saved per address)
 - Staging (`staging`): https://dink-n-drive-git-staging-prism-technology.vercel.app
 - Each PR branch: `dink-n-drive-git-<branch>-prism-technology.vercel.app` (Vercel posts the link on the PR)
 
@@ -194,18 +194,18 @@ The database is shared by local, staging and production, so every migration is a
 - [ ] CI on `staging` is green (GitHub → Actions → the latest `e2e` run).
 - [ ] Vercel → project → Settings → Environment Variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` are set for **Production** (checked 2026-11-24).
 - [ ] Supabase → Authentication → **URL Configuration**:
-  - Site URL: `https://dink-n-drive.vercel.app`
-  - Redirect URLs keep `http://localhost:3000/**`, `https://dink-n-drive.vercel.app/**` and `https://*-prism-technology.vercel.app/**`
+  - Site URL: `https://flick-n-dink.vercel.app`
+  - Redirect URLs keep `http://localhost:3000/**`, `https://flick-n-dink.vercel.app/**` and `https://*-prism-technology.vercel.app/**`
 - [ ] Supabase → Authentication → Sign In / Providers → Email: **Confirm email** stays **off** (no emails in v1).
 - [ ] Supabase → Authentication → Policies (Attack Protection): turn on **Leaked password protection** if your plan offers it (it may need the Pro plan; skip it on Free).
 - [ ] Supabase → Integrations → Cron: the job `expire-unpaid-holds` runs every minute and is active (checked 2026-11-24). Without it, unpaid holds never free their hours.
 
 **Deploy**
-1. Open a PR `staging` → `main` (Claude Code does this only when you say so) and merge it. Vercel deploys `main` to https://dink-n-drive.vercel.app.
-2. Check the deployed commit: `https://dink-n-drive.vercel.app/api/version` shows the merge commit of that PR.
+1. Open a PR `staging` → `main` (Claude Code does this only when you say so) and merge it. Vercel deploys `main` to https://flick-n-dink.vercel.app.
+2. Check the deployed commit: `https://flick-n-dink.vercel.app/api/version` shows the merge commit of that PR.
 3. Smoke test production (creates and deletes tagged test data, like every run):
    ```bash
-   E2E_BASE_URL=https://dink-n-drive.vercel.app npx playwright test e2e/smoke
+   E2E_BASE_URL=https://flick-n-dink.vercel.app npx playwright test e2e/smoke
    ```
 4. On your own phones: open the site, book an hour as a guest, cancel it (unpaid), and check the keyboard doesn't cover the field you're typing in the booking popup and in Admin → Settings.
 

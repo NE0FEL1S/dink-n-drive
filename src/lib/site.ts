@@ -5,13 +5,12 @@ export const SITE_TITLE = "Flick n' Dink · Pickleball court in Luyang";
 export const SITE_DESCRIPTION = "Book Luyang's own pickleball court by the hour. Pick your hours, pay with GCash, then just show up and play.";
 
 /**
- * Link previews, the sitemap and canonical links need absolute URLs: the production domain on
- * Vercel (VERCEL_PROJECT_PRODUCTION_URL is set there at build time, also on staging and previews,
- * so their canonical links point at production), localhost when building on a laptop.
+ * Link previews, the sitemap and canonical links need absolute URLs: the production address on
+ * Vercel (also on staging and previews, so their canonical links point at production), localhost
+ * when building on a laptop. Written out because the project has two production addresses
+ * (dink-n-drive.vercel.app still works) and VERCEL_PROJECT_PRODUCTION_URL could name either.
  */
-export const SITE_URL = process.env.VERCEL_PROJECT_PRODUCTION_URL
-  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-  : "http://localhost:3000";
+export const SITE_URL = process.env.VERCEL ? "https://flick-n-dink.vercel.app" : "http://localhost:3000";
 
 /** Pages search engines should skip: they're personal or empty without an account. */
 export const NO_INDEX: Metadata["robots"] = { index: false, follow: true };
