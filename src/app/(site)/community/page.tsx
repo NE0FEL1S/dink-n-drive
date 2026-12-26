@@ -14,7 +14,7 @@ import { PageTransition } from "@/components/motion";
 
 export const metadata: Metadata = pageMetadata({
   title: "Community",
-  description: "Photos, game invites and news from the players at Dink n' Drive, Luyang's pickleball court.",
+  description: "Photos, game invites and news from the players at Flick n' Dink, Luyang's pickleball court.",
   path: "/community",
 });
 

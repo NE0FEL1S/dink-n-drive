@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, type ReactNode } from "react";
-import { LogoMark } from "@/components/logo";
+import { Logo } from "@/components/logo";
 import { MobileNav } from "@/components/nav-links";
 import type { OpenPlayTeaser } from "@/lib/open-play-teaser";
 import { mountLandingScene } from "./scene";
@@ -73,15 +73,7 @@ export function LandingScene({ copy, account, teaser }: { copy: LandingCopy; acc
 
           <nav data-l="nav" className="l-nav" aria-label="Main">
             <div className="l-nav-row">
-              <Link className="l-logo" href="/" aria-label="Dink n' Drive home">
-                <LogoMark className="" gradientId="l-tile-nav" />
-                <span className="l-wm">
-                  <b>
-                    Dink <em>n&apos;</em> Drive
-                  </b>
-                  <small>Pickleball · Luyang</small>
-                </span>
-              </Link>
+              <Logo />
               <div className="l-links">
                 <Link href="/" aria-current="page">
                   Home
@@ -278,7 +270,7 @@ export function LandingScene({ copy, account, teaser }: { copy: LandingCopy; acc
               <span className="l-photo-img">
                 <Image
                   src="/landing/court.webp"
-                  alt="Four players raising their paddles at the net on the Dink n' Drive court in Luyang"
+                  alt="Four players raising their paddles at the net on the Flick n' Dink court in Luyang"
                   fill
                   sizes="280px"
                   draggable={false}

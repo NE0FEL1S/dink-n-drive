@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
     default: SITE_TITLE,
-    template: "%s · Dink n' Drive",
+    template: "%s · Flick n' Dink",
   },
   description: SITE_DESCRIPTION,
   // The share card (src/app/opengraph-image.tsx) is picked up automatically for every page.
@@ -38,8 +38,8 @@ export const metadata: Metadata = {
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
   },
-  applicationName: "Dink n' Drive",
-  appleWebApp: { title: "Dink n' Drive", capable: true, statusBarStyle: "default" },
+  applicationName: "Flick n' Dink",
+  appleWebApp: { title: "Flick n' Dink", capable: true, statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

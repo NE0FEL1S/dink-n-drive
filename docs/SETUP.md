@@ -1,4 +1,4 @@
-# Dink n' Drive — Setup Guide (do these by hand)
+# Flick n' Dink — Setup Guide (do these by hand)
 
 You need: Node.js 20 or newer, Git, a GitHub account, a Supabase account, and Claude Code installed.
 

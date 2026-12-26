@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Dink n' Drive",
-    short_name: "Dink n' Drive",
+    name: "Flick n' Dink",
+    short_name: "Flick n' Dink",
     description: "Book Luyang's own pickleball court by the hour.",
     start_url: "/",
     display: "standalone",

@@ -193,7 +193,7 @@ export async function seedDemo(courtPhoto: string): Promise<Demo> {
         .throwOnError();
       if (w.status === "pending_review") {
         const path = `${reg.id}/receipt.png`;
-        const png = await receiptPng({ amount: s.open_play_fee, to: "Dink n' Drive", ref: refNo(), when: stamp(joined) });
+        const png = await receiptPng({ amount: s.open_play_fee, to: "Flick n' Dink", ref: refNo(), when: stamp(joined) });
         await db.storage.from("payment-proofs").upload(path, png, { contentType: "image/png" }).then(must);
         await db.from("open_play_registrations").update({ payment_proof_path: path }).eq("id", reg.id).throwOnError();
       }
@@ -271,7 +271,7 @@ export async function seedDemo(courtPhoto: string): Promise<Demo> {
   // payment receipts for the queue
   for (const r of receipts) {
     const path = `${r.bookingId}/receipt.png`;
-    const png = await receiptPng({ amount: r.amount, to: "Dink n' Drive", ref: refNo(), when: stamp(r.when) });
+    const png = await receiptPng({ amount: r.amount, to: "Flick n' Dink", ref: refNo(), when: stamp(r.when) });
     await db.storage.from("payment-proofs").upload(path, png, { contentType: "image/png" }).then(must);
     await db.from("bookings").update({ payment_proof_path: path }).eq("id", r.bookingId).throwOnError();
   }

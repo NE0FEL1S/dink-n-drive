@@ -1,4 +1,4 @@
-# Dink n' Drive — Pickleball Court Booking Website
+# Flick n' Dink — Pickleball Court Booking Website
 
 Booking site for a single pickleball court in Cebu, Philippines, with a community feed, a public feedback page, and an owner admin dashboard. Portfolio project that may be handed to the real court owner.
 
