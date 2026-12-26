@@ -54,7 +54,8 @@ test.describe("Community feed", () => {
   });
 
   test("older posts load with Load more, without repeats", async ({ page }, testInfo) => {
-    const tag = `${runId()}-${testInfo.project.name}`;
+    // The retry number keeps a second attempt from also counting the first attempt's posts.
+    const tag = `${runId()}-${testInfo.project.name}-${testInfo.retry}`;
     const author = await createTestUser("pager");
     // Over an hour old, so they don't count toward the 5-posts-an-hour limit, and older than
     // anything posted during this run. #0 is the newest, #10 the oldest.
@@ -68,7 +69,7 @@ test.describe("Community feed", () => {
     const more = page.getByRole("button", { name: "Load more posts" }).filter({ visible: true });
     await expect(page.getByRole("article").filter({ visible: true }).first()).toBeVisible();
 
-    for (let clicks = 0; clicks < 8 && !(await oldest.isVisible()); clicks++) {
+    for (let clicks = 0; clicks < 15 && !(await oldest.isVisible()); clicks++) {
       await expect(more).toBeEnabled();
       const before = await page.getByRole("article").filter({ visible: true }).count();
       await more.click();

@@ -98,8 +98,8 @@ test.describe("Posting to the community", () => {
 
   test("the hourly limit shows a clear message and leaves no stray files", async ({ page }) => {
     const member = await createTestUser("busy");
-    const seeded: string[] = [];
-    for (let i = 0; i < 5; i++) seeded.push(...(await insertTestPost(member, { caption: `Busy ${i}` })).paths);
+    const posts = await Promise.all([0, 1, 2, 3, 4].map((i) => insertTestPost(member, { caption: `Busy ${i}` })));
+    const seeded = posts.flatMap((post) => post.paths);
     await signIn(page, member, "/community");
 
     await postButton(page).click();

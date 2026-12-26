@@ -108,6 +108,18 @@ test.describe("admin refunds", () => {
     await hist.getByRole("button", { name: `Show the refund screenshot for ${b.ref}` }).click();
     await expect(sheet(page).getByRole("img", { name: `GCash refund screenshot for ${b.ref}` })).toBeVisible();
     await expect(sheet(page)).toContainText(`${peso(r.refund_amount)} sent to Juan Dela Cruz`);
+    await page.keyboard.press("Escape");
+
+    // The digits inside other text aren't a phone search; the same digits on their own are.
+    const digits = b.phone.slice(-7);
+    const search = async (text: string) => {
+      await page.getByLabel("Search refunds").fill(text);
+      await page.getByRole("button", { name: "Search", exact: true }).click();
+    };
+    await search(`DND-${digits}`);
+    await expect(page.getByRole("status").filter({ hasText: /^0 of \d+ refunds? match/ })).toBeVisible();
+    await search(digits);
+    await expect(refundCard(page, b.ref)).toBeVisible();
   });
 
   test("owner declines with a quick reason; the booking stays", async ({ page }, info) => {

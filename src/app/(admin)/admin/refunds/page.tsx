@@ -222,6 +222,8 @@ function matchesSearch(i: RefundItem, q: string): boolean {
   const text = q.toLowerCase();
   const hay = [i.name, i.gcashName, i.email, i.ref].join(" ").toLowerCase();
   if (hay.includes(text)) return true;
+  // Only something typed as a number is a phone search: "DND-95W9E" must not find 0979 595 7761.
+  if (!/^[\d\s()+.-]+$/.test(text)) return false;
   let digits = text.replace(/\D/g, "");
   if (digits.startsWith("63")) digits = `0${digits.slice(2)}`;
   if (digits.length < 3) return false;

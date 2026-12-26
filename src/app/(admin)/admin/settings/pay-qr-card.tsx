@@ -77,7 +77,7 @@ export function PayQrCard({ method, current }: { method: PayMethod; current: str
   return (
     <Card role="group" aria-label={`${app} QR`} className="grid gap-4">
       {saved > 0 && (
-        <Toast key={saved} tone="success" onDismiss={dismiss}>
+        <Toast key={saved} tone="success" onDismiss={dismiss} alwaysTop>
           New {app} QR saved. Customers see it when they pay.
         </Toast>
       )}
